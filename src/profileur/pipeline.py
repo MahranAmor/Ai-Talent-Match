@@ -1,10 +1,11 @@
-"""Runs the five stages in order."""
-from datetime import date
-from pathlib import Path
+"""Runs the five stages in order: the public entry point of agent A1.
 
-from profileur.schema import CandidateProfile
+    from profileur.pipeline import profile_cv
+    profile = profile_cv("cv.pdf")             # or a .docx; date_reference defaults to today
 
+The stages live in extract (1), segment (2), entities and ner (3), link_esco (4) and profile (5);
+profile.Profiler assembles them. See README.md for the command line.
+"""
+from profileur.profile import PIPELINE_VERSION, ProfileError, Profiler, profile_cv
 
-def profile_cv(path: Path, date_reference: date) -> CandidateProfile:
-    """Turn a CV file into a validated profile. The stages are built from step 2 onwards."""
-    raise NotImplementedError
+__all__ = ["profile_cv", "Profiler", "ProfileError", "PIPELINE_VERSION"]

@@ -18,6 +18,7 @@ Answers written by Claude from each CV's text (the user did not label); these CV
 | 5 | Email | 1.000 |
 | 5 | Phone | 1.000 |
 | 5 | City | 1.000 |
+| 5 | GitHub attached correctly (target >= 0.90) / wrong attachments | 1.000 (4/4) / 0 |
 | 5 | Experiences: precision / recall / F1 | 1.000 / 1.000 / 1.000 |
 | 5 | Experience title (found ones) | 1.000 |
 | 5 | Experience employer (found ones) | 0.800 |
@@ -29,5 +30,7 @@ Answers written by Claude from each CV's text (the user did not label); these CV
 | 5 | Months of work exact (mean abs. error) | 1.000 (0.0) |
 | 5 | Months of internships exact (mean abs. error) | 1.000 (0.0) |
 | 5 | Languages: precision / recall | 1.000 / 1.000 |
+| End to end | **Profiles usable without correction** (target >= 0.70) | **0.500** (3/6; a CV the pipeline rejects is not usable) |
+| Latency | Seconds per CV: median / p95 / max (target p95 < 15 s), 1-2 pages | 3.0 / 5.5 / 5.5 |
 
-Scored in 42s. Per-CV mistakes: data/incoming/labels/dev_errors.md (gitignored).
+Scored in 45s. Per-CV mistakes: data/incoming/labels/dev_errors.md (gitignored).

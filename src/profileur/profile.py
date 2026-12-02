@@ -46,6 +46,7 @@ from profileur.extract import ExtractedDocument, Status, extract
 from profileur.schema import (CandidateProfile, DateExtraite, Education, Experience, Extrait, Language, Palier,
                               Precision, Skill, Span, check_invariants)
 from profileur.segment import CrfSegmenter, Label
+from pydantic import BaseModel
 
 STAGE_VERSION = "stage5-0.1.1"
 PIPELINE_VERSION = "+".join([stage1.STAGE_VERSION, stage2.STAGE_VERSION, stage3.STAGE_VERSION,
@@ -78,6 +79,14 @@ _PIECE_SPLIT = re.compile(r"\t|\s[|•·]\s|\s[|•·]|[|•·]\s")
 _PHRASE_START = set("(|—–\t,;:•")
 _TIER_RANK = {Palier.DEMONTRE: 0, Palier.PRATIQUE: 1, Palier.DECLARE: 2}
 _PRECISION = {"jour": Precision.JOUR, "mois": Precision.MOIS, "annee": Precision.ANNEE}
+
+
+class LinkedDocument(BaseModel):
+    """Stage 4 output: every skill mention's ESCO link and every job title's occupation."""
+    source_sha256: str
+    stage_version: str = stage4.STAGE_VERSION
+    skills: list[stage4.LinkResult]
+    occupations: list[dict]
 
 
 class ProfileError(ValueError):
@@ -315,6 +324,8 @@ class Profiler:
         # occupation index -> (essential, optional) ESCO skill URIs, and their weight in rank_occupations
         self.occupation_skills, self.occupation_weight = occupation_skills or {}, occupation_weight
         self.github, self.github_session = github, github_session  # off unless asked: it calls api.github.com
+        self.store: Path | None = None  # spec 2: each stage's output in <store>/<sha256>/stage<N>.json
+        self._links: list = []
 
     @classmethod
     def load(cls, models: str | Path, esco: str | Path | None = None, ner: bool = True,
@@ -363,7 +374,14 @@ class Profiler:
                    occupation_skills=related, occupation_weight=weight)
 
     def profile(self, path: str | Path, date_reference: date | None = None) -> CandidateProfile:
-        doc = extract(path)
+        doc = None
+        if self.store:  # a stored stage 1 of the same file and stage version is replayed, not redone
+            import hashlib
+            saved = self.store / hashlib.sha256(Path(path).read_bytes()).hexdigest() / "stage1.json"
+            if saved.exists():
+                doc = ExtractedDocument.model_validate_json(saved.read_text(encoding="utf-8"))
+                doc = doc if doc.stage_version == stage1.STAGE_VERSION else None
+        doc = doc or extract(path)
         if doc.status is not Status.OK:
             raise ProfileError(doc.status, doc.source_name)
         return self.profile_document(doc, date_reference or date.today())
@@ -452,7 +470,7 @@ class Profiler:
             experiences = [x.model_copy(update={"intitule_normalise": self.occupations.concepts[picks[i][0]][1],
                                                 "code_isco": self.isco.get(self.occupations.concepts[picks[i][0]][0])})
                            if i in picks and picks[i][1] >= threshold else x for i, x in enumerate(experiences)]
-        return CandidateProfile(
+        profile = CandidateProfile(
             **contacts, ville=_extrait(text, *city) if city else None,
             resume=self._summary(doc, labels), github=github,
             experiences=experiences, formations=formations,
@@ -462,6 +480,23 @@ class Profiler:
             mois_stage_total=union_months(intern) or 0 if work or intern else None,
             source_sha256=doc.source_sha256, texte_normalise=text, version_pipeline=PIPELINE_VERSION,
             date_reference=reference)
+        if self.store:
+            self._save_stages(doc, labels, ents, experiences, profile)
+        return profile
+
+    def _save_stages(self, doc, labels, ents, experiences, profile) -> None:
+        """Spec 2: one JSON per stage, named by the CV's hash, so a stage can be replayed or two
+        pipeline versions diffed on the same corpus."""
+        sha, root = doc.source_sha256, self.store
+        stage1.save_stage(doc, sha, 1, root)
+        stage1.save_stage(stage2.SegmentedDocument(source_sha256=sha, model=getattr(self.crf, "name", "crf"),
+                                                   labels=[stage2.LineLabel(line=i, label=lab) for i, lab in enumerate(labels)]),
+                          sha, 2, root)
+        stage1.save_stage(stage3.EntitiesDocument(source_sha256=sha, entities=ents), sha, 3, root)
+        stage1.save_stage(LinkedDocument(source_sha256=sha, skills=self._links,
+                                         occupations=[{"intitule": x.intitule.valeur, "esco": x.intitule_normalise,
+                                                       "isco": x.code_isco} for x in experiences]), sha, 4, root)
+        stage1.save_stage(profile, sha, 5, root)
 
     # -------------------------------------------------------------- parts
 
@@ -516,6 +551,7 @@ class Profiler:
             return []
         names = list(dict.fromkeys(" ".join(e.text.split()) for e in mentions))
         links = dict(zip(names, self.linker.link(names))) if self.linker else {}
+        self._links = list(links.values())
         degree_spans = [(e.start, e.end) for e in ents if e.type is EntityType.DEGREE]
         groups: dict[str, dict] = {}
         for m in mentions:
@@ -593,12 +629,14 @@ def _default_profiler(rerank: bool | None = None) -> Profiler:
 
 
 def profile_cv(path: str | Path, date_reference: date | None = None, github: bool = False,
-               rerank: bool | None = None) -> CandidateProfile:
+               rerank: bool | None = None, store: str | Path | None = None) -> CandidateProfile:
     """Profile one CV with the default models; the result always passes check_invariants.
     github=True calls api.github.com with the GitHub user name of the CV; rerank=True links skills
-    with the stage 4 cross-encoder (slower, see reports/stage4_rerank.md)."""
+    with the stage 4 cross-encoder (slower, see reports/stage4_rerank.md); store=DIR writes each
+    stage's output to DIR/<sha256>/stage<N>.json (spec 2)."""
     profiler = _default_profiler(rerank)
     profiler.github = github
+    profiler.store = Path(store) if store else None
     profile = profiler.profile(path, date_reference)
     errors = check_invariants(profile)
     if errors:

@@ -20,7 +20,7 @@ from pathlib import Path
 import pymupdf
 from pydantic import BaseModel
 
-STAGE_VERSION = "stage1-0.2.0"
+STAGE_VERSION = "stage1-0.4.0"
 
 # Expand ligatures and skip images: only text is read here
 _TEXT_FLAGS = pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_LIGATURES & ~pymupdf.TEXT_PRESERVE_IMAGES
@@ -42,6 +42,14 @@ class Segment(BaseModel):
     end: int
     x0: float
     x1: float
+
+
+class Link(BaseModel):
+    """A clickable link of the PDF: its URL and the visible text it sits on ("GitHub")."""
+
+    start: int  # offsets of the anchor text in ExtractedDocument.text
+    end: int
+    uri: str
 
 
 class Line(BaseModel):
@@ -78,6 +86,8 @@ class ExtractedDocument(BaseModel):
     removed_lines: list[str]  # repeated page headers and footers
     accents_repaired: bool = False  # loose LaTeX accents were put back on their letters
     joined_words: int = 0  # words cut by a hyphen at a line end, rejoined
+    source_format: str = "pdf"  # "pdf", or "docx" read with python-docx (extract_docx.py, spec 3.4)
+    links: list[Link] = []  # clickable links whose anchor text is found in a line
 
 
 # ---------------------------------------------------------------- text normalization
@@ -414,7 +424,8 @@ def extract(path: str | Path) -> ExtractedDocument:
     if path.suffix.lower() == ".pdf":
         return extract_pdf(path)
     if path.suffix.lower() == ".docx":
-        raise NotImplementedError("DOCX extraction is the next part of stage 1")
+        from profileur.extract_docx import extract_docx  # its own path: styles, not a PDF conversion
+        return extract_docx(path)
     raise ValueError(f"unsupported file type: {path.suffix}")
 
 
@@ -423,6 +434,9 @@ def extract_pdf(path: str | Path) -> ExtractedDocument:
     data = path.read_bytes()
     with pymupdf.open(stream=data, filetype="pdf") as doc:
         pages = [_read_page(page, pno) for pno, page in enumerate(doc)]
+        annotations = [(pno, tuple(l["from"]), l["uri"], normalize_text(page.get_textbox(l["from"])))
+                       for pno, page in enumerate(doc) for l in page.get_links()
+                       if str(l.get("uri", "")).lower().startswith(("http://", "https://"))]
 
     total_chars = sum(p.n_chars for page in pages for p in page.pieces)
     if total_chars == 0:
@@ -477,7 +491,28 @@ def extract_pdf(path: str | Path) -> ExtractedDocument:
         source_name=path.name, source_sha256=hashlib.sha256(data).hexdigest(), status=status,
         pages=len(pages), page_width=round(pages[0].width, 2) if pages else None, body_size=body_size,
         text="\n".join(texts), lines=lines, removed_lines=removed, accents_repaired=repair, joined_words=joined,
+        links=_anchor_links(annotations, lines),
     )
+
+
+def _anchor_links(annotations, lines: list[Line]) -> list[Link]:
+    """Place each link on the line it covers, at its anchor text: a URL hidden behind "GitHub"
+    keeps a span in the text (spec 1, traceability). A link whose anchor is not found is dropped."""
+    out, taken = [], set()
+    for pno, (x0, y0, x1, y1), uri, anchor in annotations:
+        if not anchor or "\n" in anchor:
+            continue
+        candidates = [l for l in lines if l.page == pno and min(l.y1, y1) - max(l.y0, y0) > 0.5 * (y1 - y0)
+                      and min(l.x1, x1) > max(l.x0, x0)]
+        for line in candidates:
+            i = line.text.find(anchor)
+            while i >= 0 and (line.start + i) in taken:
+                i = line.text.find(anchor, i + 1)
+            if i >= 0:
+                taken.add(line.start + i)
+                out.append(Link(start=line.start + i, end=line.start + i + len(anchor), uri=uri))
+                break
+    return sorted(out, key=lambda l: l.start)
 
 
 _BROKEN_END = re.compile(r"(\S*[A-Za-zÀ-ÿ])-$")

@@ -22,7 +22,7 @@ from pydantic import BaseModel
 from profileur.extract import ExtractedDocument
 from profileur.segment import Label
 
-STAGE_VERSION = "stage3-0.4.0"
+STAGE_VERSION = "stage3-0.5.0"
 
 
 class EntityType(str, Enum):
@@ -78,7 +78,9 @@ URL = re.compile(r"(?:https?://|www\.)[^\s|,;]+", re.I)
 PHONE_REGIONS = ("TN", "FR")  # numbers without a country code are read as Tunisian, then French
 
 
-def contacts(text: str) -> list[Entity]:
+def contacts(text: str, links=()) -> list[Entity]:
+    """Level 1 contacts. `links` are the PDF's clickable links (extract.Link): a LinkedIn or GitHub
+    URL hidden behind its anchor text ("GitHub") counts, on the anchor's span."""
     found = []
     for m in EMAIL.finditer(text):
         found.append(Entity(type=EntityType.EMAIL, start=m.start(), end=m.end(), text=m.group(), method="regex",
@@ -89,6 +91,12 @@ def contacts(text: str) -> list[Entity]:
                 continue  # a LinkedIn or GitHub link is not also a plain URL
             found.append(Entity(type=kind, start=m.start(), end=m.end(), text=m.group(), method="regex",
                                 value={"url": m.group().rstrip("/")}))
+    for link in links:
+        for kind, pattern in ((EntityType.LINKEDIN, LINKEDIN), (EntityType.GITHUB, GITHUB)):
+            m = pattern.search(link.uri)
+            if m and not any(e.start < link.end and link.start < e.end for e in found):
+                found.append(Entity(type=kind, start=link.start, end=link.end, text=text[link.start:link.end],
+                                    method="pdf_link", value={"url": m.group().split("?")[0].rstrip("/")}))
     seen = set()
     for region in PHONE_REGIONS:
         for m in phonenumbers.PhoneNumberMatcher(text, region, leniency=phonenumbers.Leniency.VALID):
@@ -401,7 +409,7 @@ def extract_entities(doc: ExtractedDocument, labels: list[str] | None = None,
     - Level 3 skills are cleaned by profileur.ner.skill_filter (metrics dropped, cut names extended)
       and header_name_filter (a project or employer name that fills a piece of an entry header).
     """
-    entities = contacts(doc.text) + dates(doc.text)
+    entities = contacts(doc.text, getattr(doc, "links", [])) + dates(doc.text)
     name = candidate_name(doc, labels)
     if name:
         entities.append(name)

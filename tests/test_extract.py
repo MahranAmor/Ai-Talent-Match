@@ -256,3 +256,22 @@ def test_icon_font_glyphs_are_dropped(tmp_path):
 ])
 def test_normalize_text(raw, expected):
     assert normalize_text(raw) == expected
+
+
+def test_a_link_behind_a_word_keeps_the_word_as_its_span(tmp_path):
+    from profileur.entities import EntityType, contacts
+
+    def build(page, _):
+        page.insert_text((60, 60), "Sarra Ben Salem", fontname="uni", fontsize=14)
+        page.insert_text((60, 80), "sarra@example.com | LinkedIn | GitHub", fontname="uni", fontsize=10)
+        x = 60 + UNI.text_length("sarra@example.com | LinkedIn | ", fontsize=10)
+        w = UNI.text_length("GitHub", fontsize=10)
+        page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(x, 71, x + w, 82),
+                          "uri": "https://github.com/dev-user01?tab=repositories"})
+        for i in range(8):
+            page.insert_text((60, 120 + 14 * i), f"Line {i} of the CV body text", fontname="uni", fontsize=10)
+
+    doc = extract(save(tmp_path, build))
+    assert [doc.text[l.start:l.end] for l in doc.links] == ["GitHub"]
+    gh = [e for e in contacts(doc.text, doc.links) if e.type is EntityType.GITHUB]
+    assert [(e.text, e.value["url"], e.method) for e in gh] == [("GitHub", "https://github.com/dev-user01", "pdf_link")]

@@ -39,6 +39,8 @@ def main() -> None:
     ap.add_argument("pdfs", nargs="+", type=Path)
     ap.add_argument("--date", type=date.fromisoformat, default=None, help="reference date (default: today)")
     ap.add_argument("--out", type=Path, default=ROOT / "data" / "profiles_out")
+    ap.add_argument("--store", type=Path, default=None,
+                    help="also write each stage's output to DIR/<sha256>/stage<N>.json (e.g. data/runs)")
     ap.add_argument("--rerank", action="store_true", help="link skills with the ESCO cross-encoder (about 2 min per CV on a CPU)")
     ap.add_argument("--github", action="store_true",
                     help="enrich with the public GitHub API (sends the CV's GitHub user name to api.github.com)")
@@ -47,7 +49,7 @@ def main() -> None:
     for pdf in args.pdfs:
         print(pdf.name)
         try:
-            p = profile_cv(pdf, args.date, github=args.github, rerank=args.rerank or None)
+            p = profile_cv(pdf, args.date, github=args.github, rerank=args.rerank or None, store=args.store)
         except ProfileError as e:
             print(f"  not profiled: {e.status.value}", file=sys.stderr)
             continue

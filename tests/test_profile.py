@@ -134,3 +134,19 @@ def test_a_keyword_line_is_never_an_entry_header():
     p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
     assert len(p.experiences) == 2
     assert not any("Mots-clés" in e.intitule.valeur for e in p.experiences)
+
+
+def test_each_stage_is_stored_by_the_cv_hash(tmp_path):
+    import json
+    doc = doc_of([t for t, *_ in CV])
+    for line, (_, _, bullet, bold) in zip(doc.lines, CV):
+        line.bullet, line.bold = bullet, bold
+    skills = SkillDictionary()
+    skills.add("Python", "tech")
+    profiler = Profiler(FixedLabels([lab for _, lab, *_ in CV]), skills)
+    profiler.store = tmp_path
+    p = profiler.profile_document(doc, date(2026, 12, 1))
+    folder = tmp_path / doc.source_sha256
+    assert sorted(f.name for f in folder.iterdir()) == [f"stage{n}.json" for n in range(1, 6)]
+    assert json.loads((folder / "stage5.json").read_text(encoding="utf-8"))["courriel"]["valeur"] == p.courriel.valeur
+    assert len(json.loads((folder / "stage2.json").read_text(encoding="utf-8"))["labels"]) == len(doc.lines)
