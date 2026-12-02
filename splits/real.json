@@ -1,0 +1,25 @@
+{
+ "description": "Real CVs from friends, split by person (data/incoming/sources.csv). The dev CVs were used to find and fix errors, so they cannot measure the final result. Every real CV added from now on goes to test, which is opened once at the end.",
+ "dev": [
+  "R01",
+  "R02",
+  "R03",
+  "R04",
+  "R05"
+ ],
+ "test": [
+  "R06",
+  "R07",
+  "R08",
+  "R09",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15",
+  "R16",
+  "R17",
+  "R18"
+ ]
+}

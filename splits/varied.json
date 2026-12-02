@@ -1,0 +1,61 @@
+{
+ "description": "Varied CV profiles (10 templates) split by template; test templates are unseen styles.",
+ "templates": {
+  "train": [
+   "T01",
+   "T02",
+   "T03",
+   "T04"
+  ],
+  "dev": [
+   "T05",
+   "T06"
+  ],
+  "test": [
+   "T07",
+   "T08"
+  ],
+  "out_of_scope": [
+   "T09",
+   "T10"
+  ]
+ },
+ "train": [
+  "P101",
+  "P102",
+  "P103",
+  "P105",
+  "P111",
+  "P112",
+  "P113",
+  "P115",
+  "P122",
+  "P123",
+  "P129",
+  "P130"
+ ],
+ "dev": [
+  "P106",
+  "P107",
+  "P116",
+  "P117",
+  "P125",
+  "P126"
+ ],
+ "test": [
+  "P109",
+  "P110",
+  "P119",
+  "P120",
+  "P127",
+  "P128"
+ ],
+ "out_of_scope": [
+  "P104",
+  "P108",
+  "P114",
+  "P118",
+  "P121",
+  "P124"
+ ]
+}

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "profileur"
+version = "0.1.0"
+description = "TalentMatch AI - Agent A1: CV to ESCO-coded candidate profile"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.7,<3", "pymupdf>=1.24", "scikit-learn>=1.4", "sklearn-crfsuite>=0.5", "phonenumbers>=8.13",
+                "pyahocorasick>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Stage 3 level 3 (learned NER). Install torch first with CUDA, then this extra:
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+#   pip install -e ".[ner]"
+# accelerate is capped because 1.11+ requires torch >= 2.6.
+ner = ["torch==2.5.1", "transformers>=4.51,<5", "accelerate>=1.3,<1.11", "sentencepiece", "protobuf"]
+# Stage 4 (ESCO linking). sentence-transformers 5 needs a newer torch: keep 4.x with torch 2.5.1.
+link = ["sentence-transformers>=3,<5", "numpy"]
+data = ["requests", "certifi"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
