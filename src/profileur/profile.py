@@ -48,7 +48,7 @@ from profileur.schema import (CandidateProfile, DateExtraite, Education, Experie
 from profileur.segment import CrfSegmenter, Label
 from pydantic import BaseModel
 
-STAGE_VERSION = "stage5-0.1.1"
+STAGE_VERSION = "stage5-0.2.0"
 PIPELINE_VERSION = "+".join([stage1.STAGE_VERSION, stage2.STAGE_VERSION, stage3.STAGE_VERSION,
                              stage4.STAGE_VERSION, STAGE_VERSION])
 
@@ -60,6 +60,15 @@ SENIORITY = re.compile(r"\b(junior|confirme|confirmee|senior|lead|principal|staf
 # A result with a number and a verb of change: "cutting review time from 3 hours to 40 minutes", "réduit de 30 %"
 IMPACT = re.compile(r"\b(reduc|reduis|reduit|cut|improv|increas|boost|sav|accelerat|accelere|augment|amelior|"
                     r"diminu|econom|gagn|raised|grew|doubl)\w*\b[^.;]*\d|\d[^.;]*\b(faster|plus rapide|fewer|moins)\b")
+# An entry that is a student-life role, not a job (the safety net under stage 2's volunteer headings):
+# a volunteer role at a student organisation, or anything said to be volunteering
+VOLUNTEER_ROLE = re.compile(r"\b(treasurer|tresorier|tresoriere|member|membre|chair|co chair|vice chair|president|presidente|"
+                            r"vice president|ambassador|ambassadeur|ambassadrice|organizer|organiser|organisateur|"
+                            r"organisatrice|head of|officer|secretary|secretaire|captain|capitaine|leader|coordinator|"
+                            r"coordinateur|coordinatrice|mentor|trainer|formateur)\b")
+STUDENT_ORG = re.compile(r"\b(ieee|student branch|club|enactus|junior entreprise|junior enterprise|scouts?|rotary|interact|"
+                         r"jci|securinets|aiesec|gdsc|association|bde|student chapter|sb)\b")
+VOLUNTEERING = re.compile(r"\b(benevole|benevolat|volunteer|volunteering)\b")
 DEGREE_WORDS = re.compile(r"\b(degree|diplome|diploma|licence|license|bachelor|master|mastere|msc|bsc|mba|phd|doctorat|"
                           r"ingenieur|engineering|baccalaureat|baccalaureate|bac|dut|bts|deug|cycle|prepa|preparatoire|"
                           r"preparatory|classes preparatoires|certificate|certificat)\b")
@@ -426,6 +435,11 @@ class Profiler:
                 if intitule is None:
                     continue
                 header_text = _fold(" ".join(doc.lines[k].text for k in e.header))
+                title_text = _fold(intitule.valeur)
+                if VOLUNTEERING.search(header_text) or (VOLUNTEER_ROLE.search(title_text) and STUDENT_ORG.search(header_text)
+                                                         and not INTERNSHIP.search(header_text)):
+                    e.section = Label.OTHER.value  # "Treasurer, IEEE Student Branch": not a job, no months of work
+                    continue
                 stage = bool(INTERNSHIP.search(header_text))
                 if stage:
                     internships.add(id(e))

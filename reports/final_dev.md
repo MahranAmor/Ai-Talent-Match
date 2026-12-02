@@ -6,10 +6,10 @@ Answers written by Claude from each CV's text (the user did not label); these CV
 | Stage | Measure | Score |
 |---|---|---|
 | 1 | CVs extracted | 6/6 |
-| 2 | Line accuracy | 0.9223 |
+| 2 | Line accuracy | 0.9437 |
 | 2 | Section boundary F1 | 0.987 |
-| 3 | JOB_TITLE: strict F1 (partial F1), 25 gold | 0.571 (0.571) |
-| 3 | ORGANIZATION: strict F1 (partial F1), 27 gold | 0.488 (0.634) |
+| 3 | JOB_TITLE: strict F1 (partial F1), 25 gold | 0.595 (0.649) |
+| 3 | ORGANIZATION: strict F1 (partial F1), 27 gold | 0.558 (0.698) |
 | 3 | SCHOOL: strict F1 (partial F1), 16 gold | 0.690 (0.897) |
 | 3 | DEGREE: strict F1 (partial F1), 14 gold | 0.800 (0.933) |
 | 4 | ISCO-08 3 digits (experiences found) | 1.000 (9/9) |
@@ -31,6 +31,6 @@ Answers written by Claude from each CV's text (the user did not label); these CV
 | 5 | Months of internships exact (mean abs. error) | 1.000 (0.0) |
 | 5 | Languages: precision / recall | 1.000 / 1.000 |
 | End to end | **Profiles usable without correction** (target >= 0.70) | **0.500** (3/6; a CV the pipeline rejects is not usable) |
-| Latency | Seconds per CV: median / p95 / max (target p95 < 15 s), 1-2 pages | 3.0 / 5.5 / 5.5 |
+| Latency | Seconds per CV: median / p95 / max (target p95 < 15 s), 1-2 pages | 12.5 / 22.3 / 22.3 |
 
-Scored in 45s. Per-CV mistakes: data/incoming/labels/dev_errors.md (gitignored).
+Scored in 177s. Per-CV mistakes: data/incoming/labels/dev_errors.md (gitignored).

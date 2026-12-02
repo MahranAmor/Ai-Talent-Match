@@ -150,3 +150,27 @@ def test_each_stage_is_stored_by_the_cv_hash(tmp_path):
     assert sorted(f.name for f in folder.iterdir()) == [f"stage{n}.json" for n in range(1, 6)]
     assert json.loads((folder / "stage5.json").read_text(encoding="utf-8"))["courriel"]["valeur"] == p.courriel.valeur
     assert len(json.loads((folder / "stage2.json").read_text(encoding="utf-8"))["labels"]) == len(doc.lines)
+
+
+def test_volunteer_roles_are_not_jobs():
+    from profileur.segment import volunteer_heading
+    assert volunteer_heading("Expérience associative") and volunteer_heading("Leadership & Extracurricular Experience")
+    assert not volunteer_heading("Professional Experience") and not volunteer_heading("Expériences professionnelles")
+    lines = [("Experience", "SECTION_HEADER", False, 1.0),
+             ("Data Engineer | Brightwave\tSep 2023 – Present", "EXPERIENCE", False, 1.0),
+             ("Built pipelines in Python", "EXPERIENCE", True, 0.0),
+             ("Treasurer, IEEE Student Branch\tJan 2024 – Present", "EXPERIENCE", False, 1.0),
+             ("Managed the branch budget", "EXPERIENCE", True, 0.0)]
+    doc = doc_of([t for t, *_ in lines])
+    for line, (_, _, bullet, bold) in zip(doc.lines, lines):
+        line.bullet, line.bold = bullet, bold
+    p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+    assert [e.intitule.valeur for e in p.experiences] == ["Data Engineer"]
+    assert p.mois_experience_total == 40  # Sep 2023 - Dec 2026: the treasurer months are not work
+
+
+def test_a_volunteer_section_is_never_experience():
+    from profileur.segment import volunteer_sections
+    doc = doc_of(["Name", "Vie associative", "Trésorier, Club Robotique 2024", "Experience", "Data Engineer 2025"])
+    labels = ["CONTACT", "SECTION_HEADER", "EXPERIENCE", "SECTION_HEADER", "EXPERIENCE"]
+    assert volunteer_sections(doc, labels) == ["CONTACT", "SECTION_HEADER", "OTHER", "SECTION_HEADER", "EXPERIENCE"]

@@ -33,7 +33,7 @@ from pydantic import BaseModel
 
 from profileur.extract import ExtractedDocument
 
-STAGE_VERSION = "stage2-0.2.0"
+STAGE_VERSION = "stage2-0.3.0"
 
 
 class Label(str, Enum):
@@ -67,6 +67,30 @@ def _tokens(text: str) -> list[str]:
     return [t for t in _fold(text).split() if len(t) > 1 and t not in STOPWORDS]
 
 
+# Words of a heading about student life or volunteering: such a section is OTHER even when its title
+# also says "experience" ("Expérience associative", "Leadership & Extracurricular Experience"), so
+# that its roles (treasurer, member, chair) are never read as jobs.
+VOLUNTEER_HEADING = {"associative", "associatif", "associatifs", "associatives", "association", "associations",
+                     "benevolat", "benevole", "benevoles", "volunteering", "volunteer", "extracurricular",
+                     "curricular", "parascolaire", "parascolaires", "leadership", "engagement", "engagements",
+                     "activities", "activites", "club", "clubs", "community", "communautaire", "scout", "scouts"}
+
+
+def volunteer_heading(text: str) -> bool:
+    return len(text.split()) <= 8 and any(t in VOLUNTEER_HEADING for t in _fold(text).split())
+
+
+def volunteer_sections(doc: "ExtractedDocument", labels: list[str]) -> list[str]:
+    """A section opened by a volunteering heading is OTHER, never EXPERIENCE (see VOLUNTEER_HEADING)."""
+    out, inside = list(labels), False
+    for i, lab in enumerate(out):
+        if lab == "SECTION_HEADER":
+            inside = volunteer_heading(doc.lines[i].text)
+        elif inside and lab == "EXPERIENCE":
+            out[i] = "OTHER"
+    return out
+
+
 class HeadingDictionary:
     """Words of the training section titles, each mapped to the section it opens.
 
@@ -88,6 +112,8 @@ class HeadingDictionary:
 
     def family(self, text: str) -> Label | None:
         """The section a heading-like text opens, by majority of its known words."""
+        if volunteer_heading(text):
+            return Label.OTHER
         c = Counter(self.words[t] for t in _tokens(text) if t in self.words)
         return c.most_common(1)[0][0] if c else None
 
@@ -426,13 +452,13 @@ class CrfSegmenter:
         return self
 
     def predict(self, doc: ExtractedDocument) -> list[str]:
-        return self.model.predict_single(self._features(doc, self.namer)) if doc.lines else []
+        return volunteer_sections(doc, self.model.predict_single(self._features(doc, self.namer))) if doc.lines else []
 
     def predict_with_confidence(self, doc: ExtractedDocument) -> list[tuple[str, float]]:
         if not doc.lines:
             return []
         feats = self._features(doc, self.namer)
-        labels = self.model.predict_single(feats)
+        labels = volunteer_sections(doc, self.model.predict_single(feats))
         marginals = self.model.predict_marginals_single(feats)
         return [(lab, round(m[lab], 3)) for lab, m in zip(labels, marginals)]
 
