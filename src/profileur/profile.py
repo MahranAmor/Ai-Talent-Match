@@ -47,7 +47,7 @@ from profileur.schema import (CandidateProfile, DateExtraite, Education, Experie
                               Precision, Skill, Span, check_invariants)
 from profileur.segment import CrfSegmenter, Label
 
-STAGE_VERSION = "stage5-0.1.0"
+STAGE_VERSION = "stage5-0.1.1"
 PIPELINE_VERSION = "+".join([stage1.STAGE_VERSION, stage2.STAGE_VERSION, stage3.STAGE_VERSION,
                              stage4.STAGE_VERSION, STAGE_VERSION])
 
@@ -155,6 +155,8 @@ def find_entries(doc: ExtractedDocument, labels: list[str], ents: list[Entity]) 
         while j + 1 < n and labels[j + 1] == label:
             j += 1
         if label in (Label.EXPERIENCE.value, Label.EDUCATION.value):
+            from profileur.ner import _LIST_LINE
+            listed = lambda k: bool(_LIST_LINE.match(doc.lines[k].text))  # "Mots-clés : ...", "Stack: ..."
             anchors = []
             for k in range(i, j + 1):
                 # a bulleted line counts when it is bold: some CVs put a bullet before each entry header
@@ -165,12 +167,12 @@ def find_entries(doc: ExtractedDocument, labels: list[str], ents: list[Entity]) 
             block = []
             for a in anchors:
                 first = a
-                if a - 1 >= i and not doc.lines[a - 1].bullet and a - 1 not in dated and (
+                if a - 1 >= i and not doc.lines[a - 1].bullet and a - 1 not in dated and not listed(a - 1) and (
                         doc.lines[a - 1].bold >= 0.5 or a - 1 == i) and not (block and a - 1 in block[-1].header):
                     first = a - 1  # a title written above the dates
                 header = list(range(first, a + 1))
                 if a + 1 <= j and not doc.lines[a + 1].bullet and a + 1 not in anchors and \
-                        not doc.lines[a + 1].text[:1].islower():
+                        not doc.lines[a + 1].text[:1].islower() and not listed(a + 1):
                     header.append(a + 1)  # a title or subtitle written below
                 if block:
                     block[-1].last = first - 1

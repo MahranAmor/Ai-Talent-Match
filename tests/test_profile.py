@@ -119,3 +119,18 @@ def test_internship_words_are_whole_words():
 def test_languages_with_levels():
     assert [(l.langue.valeur, l.niveau.valeur if l.niveau else None) for l in build().langues] == [
         ("French", "native"), ("English", "C1")]
+
+
+def test_a_keyword_line_is_never_an_entry_header():
+    lines = [("Experience", "SECTION_HEADER", False, 1.0),
+             ("Société Nexsoft (Projet de fin d'année)\tNovembre 2025 - Présent", "EXPERIENCE", False, 1.0),
+             ("Conception du modèle de données", "EXPERIENCE", True, 0.0),
+             ("Mots-clés : Figma, Excalidraw, Data Vault.", "EXPERIENCE", False, 1.0),
+             ("Société Nexsoft (Stage d'été)\tJuin - Juillet 2025", "EXPERIENCE", False, 1.0),
+             ("Analyse du code Java.", "EXPERIENCE", True, 0.0)]
+    doc = doc_of([t for t, *_ in lines])
+    for line, (_, _, bullet, bold) in zip(doc.lines, lines):
+        line.bullet, line.bold = bullet, bold
+    p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+    assert len(p.experiences) == 2
+    assert not any("Mots-clés" in e.intitule.valeur for e in p.experiences)
