@@ -81,7 +81,7 @@ def _abbreviation(school: str) -> tuple[str, str] | None:
     return (m.group(1), school[:m.start()].strip()) if m else None
 
 
-def augment(p: dict, lang: str, rng: random.Random) -> AugmentedDoc:
+def augment(p: dict, lang: str, rng: random.Random, negatives: bool = False) -> AugmentedDoc:
     d = AugmentedDoc()
     style = rng.choice(["num", "dot", "mon", "year"])
     sep = rng.choice(["\t", "\t", "  "])  # dates usually far right, sometimes just spaced
@@ -144,6 +144,9 @@ def augment(p: dict, lang: str, rng: random.Random) -> AugmentedDoc:
         d.add((title, None), (f" | {context}" if context else "", None), (sep + date_range(x, lang, rng, style), None))
         for b in x["bullets"][:1]:
             d.add(("• ", None), (clean(b[lang]), None))
+    if negatives and rng.random() < 0.7:
+        from build_skills import profile_skills
+        named_lines(d, profile_skills(p, lang), lang, rng)
 
     d.add((rng.choice(TITLES[lang]["skills"]), None))
     for g in p["skills"]:
@@ -153,6 +156,65 @@ def augment(p: dict, lang: str, rng: random.Random) -> AugmentedDoc:
             parts += [(", " if k else "", None), (item, "SKILL")]
         d.add(*parts)
     return d
+
+
+# Invented project and event names (none is a skill): real CVs name their projects ("Projet :
+# X (ACR)", "Built X, a ... assistant") and events ("IEEE ABC 13 Challenge"); the model read those
+# names as skills (reports/stage3_level3.md). These lines teach them as "not an entity".
+NAME_A = ["Code", "Paper", "Plant", "Fleet", "Med", "Agri", "Lex", "Cardio", "Derm", "Task", "Insight", "Talent",
+          "Hire", "Path", "Edu", "Shop", "Trip", "Health", "Farm", "Water", "Grid", "Legal", "Crop", "Note"]
+NAME_B = ["Compass", "Pilot", "Hub", "Lens", "Scope", "Mind", "Sense", "Wave", "Guard", "Mate", "Track", "Wise",
+          "Board", "Link", "Check", "Desk", "Cast", "Nest", "Pulse", "Forge"]
+KIND = {"en": ["System", "Platform", "Assistant", "Manager", "Analyzer", "Portal"],
+        "fr": ["System", "Platform", "Assistant", "Manager", "Suite", "Portal"]}
+DOMAIN = {"en": ["medical triage", "legal search", "crop monitoring", "hiring", "invoice processing", "tutoring"],
+          "fr": ["triage médical", "recherche juridique", "suivi des cultures", "recrutement", "traitement de factures",
+                 "soutien scolaire"]}
+EVENT = {"en": ["Technical Challenge", "Hackathon", "Congress 2.0", "Innovation Challenge"],
+         "fr": ["Challenge technique", "Hackathon", "Congrès 2.0", "Concours d'innovation"]}
+
+
+def _invented_name(rng: random.Random) -> tuple[str, str]:
+    a, b = rng.choice(NAME_A), rng.choice(NAME_B)
+    form = rng.randrange(3)
+    if form == 0:
+        return a + b, (a[0] + b[0]).upper() + rng.choice(["", "S", "A"])
+    if form == 1:
+        return f"XAI-{b}", ""
+    words = [a, b, rng.choice(KIND["en"])]
+    return " ".join(words), "".join(w[0] for w in words).upper()
+
+
+def named_lines(d: AugmentedDoc, skills: list[str], lang: str, rng: random.Random) -> None:
+    """One or two project or event lines with invented names, unlabelled; a skill in them is labelled."""
+    for _ in range(rng.choice([1, 1, 2])):
+        name, acr = _invented_name(rng)
+        skill = clean(rng.choice(skills)) if skills else "Python"
+        dom = rng.choice(DOMAIN[lang])
+        event = "".join(rng.choice("ABCDEFGHIKLMNPRSTUY") for _ in range(rng.choice([2, 3, 4]))) + "YP"
+        kind = rng.randrange(5)
+        if kind == 0:
+            d.add(("Projet : " if lang == "fr" else "Project: ", None), (name, None), (f" ({acr})" if acr else "", None))
+        elif kind == 1:
+            if lang == "fr":
+                d.add(("• Développement de ", None), (name, None), (f", un assistant de {dom} basé sur ", None),
+                      (skill, "SKILL"), (".", None))
+            else:
+                d.add(("• Built ", None), (name, None), (f", a {dom} assistant built with ", None), (skill, "SKILL"), (".", None))
+        elif kind == 2:
+            n = rng.randint(2, 15)
+            if lang == "fr":
+                d.add((f"Classé {rng.choice(['1er', '2e', '3e', '4e'])} au {rng.choice(EVENT['fr'])} IEEE {event} {n}", None))
+            else:
+                d.add((f"Ranked {rng.choice(['first', 'second', 'third', 'fourth'])} at the IEEE {event} {n} "
+                       f"{rng.choice(EVENT['en'])}", None))
+        elif kind == 3:
+            if lang == "fr":
+                d.add((f"Compétition nationale {event} : 2e place obtenue avec le projet ", None), (name, None), (".", None))
+            else:
+                d.add((f"National {event} competition: second place with the project ", None), (name, None), (".", None))
+        else:
+            d.add(("Mots-clés : " if lang == "fr" else "Keywords: ", None), (name, None), (", ", None), (skill, "SKILL"))
 
 
 def label_skills(d: AugmentedDoc, p: dict, lang: str) -> None:
@@ -165,12 +227,13 @@ def label_skills(d: AugmentedDoc, p: dict, lang: str) -> None:
     d.spans = sorted(taken + [s for s in found if not any(s[0] < t[1] and t[0] < s[1] for t in taken)])
 
 
-def augmented(profiles, variants: int = 1, seed: int = 0):
-    """Yield (doc, spans) for each training profile, language and variant."""
+def augmented(profiles, variants: int = 1, seed: int = 0, negatives: bool = False):
+    """Yield (doc, spans) for each training profile, language and variant. `negatives` adds lines
+    naming invented projects and events, unlabelled (named_lines)."""
     for p in profiles:
         for lang in ("fr", "en"):
             for v in range(variants):
-                d = augment(p, lang, random.Random(f"{seed}-{p['id']}-{lang}-{v}"))
+                d = augment(p, lang, random.Random(f"{seed}-{p['id']}-{lang}-{v}"), negatives)
                 label_skills(d, p, lang)
                 d.source_sha256 = f"aug-{p['id']}-{lang}-{v}"
                 yield d, d.spans

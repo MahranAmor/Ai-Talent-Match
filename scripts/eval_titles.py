@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from autolabel import DATA
-from profileur.link_esco import DEFAULT_MODEL, EscoLinker
+from profileur.link_esco import EscoLinker, resolve_model
 from profileur.profile import rank_occupations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,14 +29,15 @@ def main() -> None:
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     path = DATA / "esco" / "esco_occupations.jsonl"
     occ_rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()]
-    linker = EscoLinker(path, DATA / "models", DEFAULT_MODEL)
+    encoder = resolve_model(config["model"], DATA / "models")  # the encoder the profile uses
+    linker = EscoLinker(path, DATA / "models", encoder)
     index = {u: j for j, (u, _) in enumerate(linker.concepts)}
     code_of = {r["uri"]: r["code"] for r in occ_rows}
     by_code = {c: u for u, c in code_of.items()}
     related = {index[r["uri"]]: (set(r["essential_skills"]), set(r["optional_skills"])) for r in occ_rows}
 
     # The entry's skills, linked to ESCO skills as the profile links them
-    skill_linker = EscoLinker(DATA / "esco" / "esco_skills.jsonl", DATA / "models", DEFAULT_MODEL,
+    skill_linker = EscoLinker(DATA / "esco" / "esco_skills.jsonl", DATA / "models", encoder,
                               threshold=config["nil_threshold"])
     names = sorted({s for t in pool for s in t["cv_skills"]})
     uri_of = {r.mention: r.esco_uri for r in skill_linker.link(names) if r.esco_uri}

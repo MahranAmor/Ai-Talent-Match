@@ -76,3 +76,31 @@ def test_augmented_spans_match_their_text():
                 assert piece and piece == piece.strip() and "\n" not in piece, (t, piece)
             roles = {s[2] for s in d.spans}
             assert {"JOB_TITLE", "ORGANIZATION", "SCHOOL", "DEGREE", "SKILL"} <= roles
+
+
+def test_invented_project_and_event_names_stay_unlabelled():
+    import json
+    import random
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from ner_augment import NAME_B, augment, label_skills
+    root = Path(__file__).resolve().parents[1]
+    profiles = sorted((root / "data" / "data" / "profiles").glob("*.json"))[:20]
+    if not profiles:
+        return
+    seen = 0
+    for path in profiles:
+        p = json.loads(path.read_text(encoding="utf-8"))
+        for lang in ("fr", "en"):
+            d = augment(p, lang, random.Random(3), negatives=True)
+            label_skills(d, p, lang)
+            assert d.text == "\n".join(l.text for l in d.lines)
+            for line in d.lines:
+                if any(w in line.text for w in ("IEEE ", "Projet : ", "Project: ", "Keywords: ", "Mots-clés : ")):
+                    seen += 1
+                    for b in NAME_B:  # an invented name is never inside a labelled span
+                        i = line.text.find(b)
+                        if i >= 0:
+                            assert not any(a <= line.start + i < e for a, e, _ in d.spans), line.text
+    assert seen > 0

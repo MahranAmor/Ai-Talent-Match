@@ -5,6 +5,10 @@ drowned by the 120 original CVs). Dev: T00 dev profiles + T05, T06, used to pick
 Test profiles and templates stay closed. The 192M-parameter word embedding table (250k words, 100
 languages) is frozen: training fits a 6 GB GPU and the model keeps its French and English knowledge.
 Saves data/models/ner_mdeberta/.
+
+The deployed model: --augment 2 --negatives --seed 44, trained on a Kaggle T4 in fp16
+(scripts/prepare_ner_kaggle.py, scripts/kaggle_train_ner.py), chosen among seeds 42-44 by
+synthetic dev loss. Comparison of the runs: reports/overfitting.md.
 """
 import argparse
 import json
@@ -42,6 +46,8 @@ def main() -> None:
     ap.add_argument("--out", default=str(OUT), help="where to save the model (seed runs use their own folder)")
     ap.add_argument("--augment", type=int, default=0,
                     help="add N rewritten copies of each training profile in real-CV entry formats (ner_augment.py)")
+    ap.add_argument("--negatives", action="store_true",
+                    help="with --augment: add lines naming invented projects and events, unlabelled (ner_augment.named_lines)")
     ap.add_argument("--allow-cpu", action="store_true",
                     help="train without a GPU (about 45 times slower, and without bf16: not comparable)")
     args = ap.parse_args()
@@ -63,7 +69,8 @@ def main() -> None:
     if args.augment:  # training profiles only: dev and test are never rewritten
         from build_skills import training_profiles
         from ner_augment import augmented
-        extra = list(augmented(list(training_profiles()), variants=args.augment, seed=args.seed))
+        extra = list(augmented(list(training_profiles()), variants=args.augment, seed=args.seed,
+                               negatives=args.negatives))
         train += extra
         print(f"augmentation: {len(extra)} rewritten training CVs in real-CV entry formats")
     tokenizer = AutoTokenizer.from_pretrained(args.model)

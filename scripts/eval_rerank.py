@@ -79,7 +79,7 @@ def main() -> None:
         if variant and (best is None or cal > best[0]):
             best = (cal, variant, alpha, th)
     _, bv, ba, bt = best
-    config["reranker"] = {"model": MODEL, "text": bv, "alpha": ba, "k": K, "nil_threshold": bt,
+    config["reranker"] = {"model": MODEL, "encoder": DEFAULT_MODEL, "text": bv, "alpha": ba, "k": K, "nil_threshold": bt,
                           "enabled": config.get("reranker", {}).get("enabled", False)}
     CONFIG.write_text(json.dumps(config, indent=1), encoding="utf-8")
 

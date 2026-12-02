@@ -22,7 +22,7 @@ from pydantic import BaseModel
 from profileur.extract import ExtractedDocument
 from profileur.segment import Label
 
-STAGE_VERSION = "stage3-0.3.0"
+STAGE_VERSION = "stage3-0.4.0"
 
 
 class EntityType(str, Enum):

@@ -133,8 +133,14 @@ def cv_lines(linker, threshold):
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default=DEFAULT_MODEL, help="encoder (a fine-tuned one: data/models/e5_esco)")
+    ap.add_argument("--save", action="store_true", help="write the model and threshold to esco_link.json")
+    args = ap.parse_args()
     t0 = time.time()
-    linker = EscoLinker(DATA / "esco" / "esco_skills.jsonl", DATA / "models", DEFAULT_MODEL)
+    model_name = args.model
+    linker = EscoLinker(DATA / "esco" / "esco_skills.jsonl", DATA / "models", model_name)
     queries, missing = load_queries(linker)
     ranked = ranking(linker, [q[0] for q in queries])
     items = {"calibration": [], "evaluation": []}
@@ -148,14 +154,16 @@ def main() -> None:
     # Threshold: best end-to-end accuracy on the calibration half
     grid = [round(0.70 + 0.005 * i, 3) for i in range(61)]
     best = max(grid, key=lambda t: (metrics(items["calibration"], t)["end_to_end"], -t))
-    CONFIG.write_text(json.dumps({"model": DEFAULT_MODEL, "nil_threshold": best,
-                                  "chosen_on": "TechWolf calibration half, best end-to-end accuracy"}, indent=1),
-                      encoding="utf-8")
+    config = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+    if args.save or not CONFIG.exists():  # other keys (occupations, reranker) are kept
+        config.update({"model": model_name, "nil_threshold": best,
+                       "chosen_on": "TechWolf calibration half, best end-to-end accuracy"})
+        CONFIG.write_text(json.dumps(config, indent=1), encoding="utf-8")
     cal, ev = metrics(items["calibration"], best), metrics(items["evaluation"], best)
     no_nil = metrics(items["evaluation"], -1.0)
 
     lines = ["# Stage 4: ESCO linking", "",
-             f"Model: `{DEFAULT_MODEL}` (dense retrieval over {len(linker.forms)} ESCO labels of {len(linker.concepts)} concepts),",
+             f"Model: `{model_name}` (dense retrieval over {len(linker.forms)} ESCO labels of {len(linker.concepts)} concepts),",
              "after an exact match on ESCO labels. Data: TechWolf tech + house test sets (English job ads), split by",
              f"sentence into a calibration half and an evaluation half. {missing} gold rows name a concept missing from this",
              "ESCO version and are dropped.", "",
@@ -188,7 +196,8 @@ def main() -> None:
             target = f"{r.esco_label} ({r.method}, {r.score:.3f})" if r.esco_uri else f"not in ESCO ({r.score:.3f})"
             lines.append(f"  - {r.mention} -> {target}")
     lines += ["", f"Evaluated in {time.time() - t0:.0f}s.", ""]
-    REPORT.write_text("\n".join(lines), encoding="utf-8")
+    report = REPORT if model_name == DEFAULT_MODEL else REPORT.with_name(f"stage4_{Path(model_name).name}.md")
+    report.write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 
 

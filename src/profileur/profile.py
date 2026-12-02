@@ -330,18 +330,22 @@ class Profiler:
         isco, related, weight = {}, {}, 0.0
         if esco and Path(esco).exists():
             config = json.loads((models / "esco_link.json").read_text(encoding="utf-8"))
+            encoder = stage4.resolve_model(config["model"], models)
             rr = config.get("reranker") or {}
             if rerank if rerank is not None else rr.get("enabled", False):
-                linker = stage4.EscoLinker(esco, models, config["model"], threshold=rr["nil_threshold"],
+                if rr.get("encoder", stage4.DEFAULT_MODEL) != config["model"]:
+                    raise ValueError("the reranker settings were calibrated with another encoder: "
+                                     "run scripts/eval_rerank.py with the current one first")
+                linker = stage4.EscoLinker(esco, models, encoder, threshold=rr["nil_threshold"],
                                            reranker=rr["model"], rerank_alpha=rr["alpha"], rerank_k=rr["k"],
                                            rerank_text=rr.get("text", "label"))
             else:
-                linker = stage4.EscoLinker(esco, models, config["model"], threshold=config["nil_threshold"])
+                linker = stage4.EscoLinker(esco, models, encoder, threshold=config["nil_threshold"])
             if linker.embeddings is None:
                 linker = None  # index not built: skills stay unlinked rather than slow
             occ_path = Path(esco).with_name("esco_occupations.jsonl")
             if occ_path.exists():
-                occupations = stage4.EscoLinker(occ_path, models, config["model"],
+                occupations = stage4.EscoLinker(occ_path, models, encoder,
                                                 threshold=config.get("occupation_threshold", config["nil_threshold"]))
                 if occupations.embeddings is None:
                     occupations = None  # index not built (scripts/build_esco_index.py --occupations)

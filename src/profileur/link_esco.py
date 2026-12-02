@@ -19,6 +19,8 @@
    and the NIL threshold applies to it. Measured in reports/stage4_rerank.md.
 
 Embeddings are cached in data/models/esco_index_<model>/, keyed by a hash of the label list.
+The encoder in use is the one named in data/models/esco_link.json: "e5_esco", multilingual-e5-base
+fine-tuned on ESCO name pairs only (scripts/prepare_e5_esco.py, scripts/kaggle_train_e5_esco.py).
 """
 from __future__ import annotations
 
@@ -53,6 +55,13 @@ class LinkResult(BaseModel):
     method: str  # "exact", "dense", "rerank" or "nil"
     hors_taxonomie: bool
     candidates: list[Candidate] = []  # the best concepts, for review
+
+
+def resolve_model(name: str, models_dir: str | Path) -> str:
+    """A model name from esco_link.json: a folder of data/models (the fine-tuned "e5_esco") or a
+    Hugging Face name."""
+    local = Path(models_dir) / name
+    return local.as_posix() if local.exists() else name
 
 
 class EscoLinker:
@@ -92,7 +101,7 @@ class EscoLinker:
         self.model_name, self.threshold, self.device = model_name, threshold, device
         self._model = None
         digest = hashlib.sha1("\n".join(forms).encode("utf-8")).hexdigest()[:12]
-        self.cache = Path(cache_root) / f"esco_index_{model_name.split('/')[-1]}" / f"{digest}.npy"
+        self.cache = Path(cache_root) / f"esco_index_{Path(model_name).name}" / f"{digest}.npy"
         self.embeddings = np.load(self.cache) if self.cache.exists() else None
 
     # ------------------------------------------------------------------ embeddings
