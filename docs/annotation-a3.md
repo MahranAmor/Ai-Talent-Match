@@ -48,3 +48,16 @@ By profile, so that no candidate is in two splits: 30 profiles for training and 
 
 The profiles are the same synthetic CVs as the A2 queries. The A2 test is spent for **retrieval**;
 A3 is a different task with its own answers and splits, so reusing the CVs is not reusing answers.
+
+## Test protocol (fixed on 2026-12-03, before the test split is opened)
+
+- Opened **once** with `python scripts/a3_eval.py --open-test`; `data/offers/a3/TEST_OPENED.json`
+  marks it spent. No feature, parameter or grade changes after that.
+- Primary method: **LightGBM lambdarank, all features**, the parameters in `scripts/a3_eval.py`
+  (unchanged since the cross-validation), 3 seed models (42, 43, 44) trained on the 30 training
+  candidates, scores averaged.
+- Baseline (spec 4.5): raw BGE-M3 dense cosine. Target: NDCG@10 at least +20 % over the baseline.
+  BM25, the cross-encoder, the A2 rank and the two reduced feature sets are reported alongside
+  but do not decide the target.
+- Known limits stated in advance: the labels are Claude's, not a human's; the pairs come from a
+  BM25-based pre-selection; the test has 10 candidates and only 3 pairs graded 3.
