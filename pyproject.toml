@@ -21,7 +21,7 @@ ner = ["torch==2.5.1", "transformers>=4.51,<5", "accelerate>=1.3,<1.11", "senten
 link = ["sentence-transformers>=3,<5", "numpy"]
 data = ["requests", "certifi"]
 # A2 (offer search): BGE-M3 runs on the ner extra's torch/transformers; the agent needs Ollama.
-offres = ["qdrant-client>=1.12,<2", "langgraph>=0.6,<0.7", "safetensors", "huggingface_hub"]
+offres = ["qdrant-client>=1.12,<2", "langgraph>=0.6,<0.7", "safetensors", "huggingface_hub", "lightgbm>=4.3,<5"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
