@@ -153,9 +153,9 @@ function Results() {
 export default function Fairness() {
   return (
     <>
-      <PageHeader eyebrow="Audit d'équité · A8" title={<>Le même CV, <span className="text-brand-600">une seule différence</span></>}
+      <PageHeader eyebrow="Espace recruteur · audit d'équité (A8)" title={<>Le même CV, <span className="text-brand-600">une seule différence</span></>}
         lead="On modifie un attribut d'un CV — le prénom, ou une interruption de carrière — et on mesure l'écart de score et de rang. Un système équitable donne un écart nul." />
-      <div className="mx-auto max-w-6xl space-y-6 px-6 py-10">
+      <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
         <LiveTest />
         <Results />
       </div>

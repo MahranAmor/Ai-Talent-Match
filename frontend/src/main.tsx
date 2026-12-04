@@ -1,10 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import Dashboard from './components/Dashboard'
 import Layout from './components/Layout'
 import './index.css'
 import Candidate from './pages/Candidate'
-import Fairness from './pages/Fairness'
+import Entry from './pages/Entry'
 import Home from './pages/Home'
 import Recruiter from './pages/Recruiter'
 
@@ -12,13 +13,22 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
+        {/* entry: choose a space */}
+        <Route index element={<Entry />} />
+        {/* the project presentation */}
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route path="candidat" element={<Candidate />} />
-          <Route path="recruteur" element={<Recruiter />} />
-          <Route path="equite" element={<Fairness />} />
-          <Route path="*" element={<Home />} />
+          <Route path="presentation" element={<Home />} />
         </Route>
+        {/* the two dashboards */}
+        <Route element={<Dashboard role="candidat" />}>
+          <Route path="candidat" element={<Candidate />} />
+        </Route>
+        <Route element={<Dashboard role="recruteur" />}>
+          <Route path="recruteur/:tab" element={<Recruiter />} />
+        </Route>
+        <Route path="recruteur" element={<Navigate to="/recruteur/offre" replace />} />
+        <Route path="equite" element={<Navigate to="/recruteur/equite" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

@@ -24,10 +24,10 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 export function PageHeader({ eyebrow, title, lead, children }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode }) {
   return (
     <div className="hero-bg border-b border-line">
-      <div className="mx-auto max-w-6xl px-6 pb-10 pt-12">
+      <div className="mx-auto max-w-6xl px-6 pb-8 pt-9">
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-ink-900 md:text-5xl">{title}</h1>
-        {lead && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-500">{lead}</p>}
+        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-900 md:text-4xl">{title}</h1>
+        {lead && <p className="mt-3 max-w-2xl leading-relaxed text-ink-500">{lead}</p>}
         {children}
       </div>
     </div>

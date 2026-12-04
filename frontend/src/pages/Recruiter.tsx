@@ -1,7 +1,9 @@
 import { ArrowRight, EyeOff, FileText, ListOrdered, PenLine, Sparkles, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import type { DraftResult, Offer, RankingResult, RankRow, RewriteItem, RewriteResult, RewriteSummary, SummaryResult } from '../api'
 import { api, CONTRACT, DOMAIN, LEVEL, months, REMOTE, useFetch, useJob } from '../api'
+import Fairness from './Fairness'
 import {
   Badge, Bar, Button, Card, Chips, cx, Empty, Field, inputCls, JobProgress, Notice, PageHeader, SectionTitle, Segmented, Stat, Toggle,
 } from '../components/ui'
@@ -238,18 +240,25 @@ function Ranking({ custom }: { custom: { id: string; title: string } | null }) {
 }
 
 export default function Recruiter() {
-  const [tab, setTab] = useState<'write' | 'rank'>('write')
+  const { tab = 'offre' } = useParams()
+  const nav = useNavigate()
   const [custom, setCustom] = useState<{ id: string; title: string } | null>(null)
+  const work = tab === 'offre' || tab === 'tri'
   return (
     <>
-      <PageHeader eyebrow="Parcours recruteur" title={<>Une offre <span className="text-brand-600">inclusive</span>, un tri <span className="text-brand-600">expliqué</span></>}
-        lead="Rédigez l'offre depuis un brief ou réécrivez une offre existante, puis classez les candidats avec, pour chacun, ce qui correspond et ce qui manque.">
-        <div className="mt-8"><Segmented value={tab} onChange={setTab} options={[{ value: 'write', label: '01 · Rédiger l\'offre (A6)' }, { value: 'rank', label: '02 · Trier les candidats (A7)' }]} /></div>
-      </PageHeader>
-      <div className="mx-auto max-w-6xl space-y-6 px-6 py-10">
-        <div className={cx(tab !== 'write' && 'hidden')}><Writer onUse={(id, title) => { setCustom({ id, title }); setTab('rank') }} /></div>
-        <div className={cx(tab !== 'rank' && 'hidden')}><Ranking custom={custom} /></div>
+      {/* the three tools stay mounted, so results survive switching between them */}
+      <div className={cx(!work && 'hidden')}>
+        <PageHeader eyebrow="Espace recruteur" title={<>Une offre <span className="text-brand-600">inclusive</span>, un tri <span className="text-brand-600">expliqué</span></>}
+          lead="Rédigez l'offre depuis un brief ou réécrivez une offre existante, puis classez les candidats avec, pour chacun, ce qui correspond et ce qui manque.">
+          <div className="mt-6"><Segmented value={tab === 'tri' ? 'tri' : 'offre'} onChange={v => nav(`/recruteur/${v}`)}
+            options={[{ value: 'offre', label: "01 · Rédiger l'offre (A6)" }, { value: 'tri', label: '02 · Trier les candidats (A7)' }]} /></div>
+        </PageHeader>
+        <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+          <div className={cx(tab !== 'offre' && 'hidden')}><Writer onUse={(id, title) => { setCustom({ id, title }); nav('/recruteur/tri') }} /></div>
+          <div className={cx(tab !== 'tri' && 'hidden')}><Ranking custom={custom} /></div>
+        </div>
       </div>
+      <div className={cx(tab !== 'equite' && 'hidden')}><Fairness /></div>
     </>
   )
 }

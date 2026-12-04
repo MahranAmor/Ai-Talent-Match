@@ -31,7 +31,7 @@ calls them exactly as they were evaluated (reports/a1 … a8).
 
 ```
  Browser ── React SPA (Vite, TypeScript, Tailwind) ─────────────────────────────┐
-   /  /candidat  /recruteur  /equite                                            │
+   / (choose a space)  /candidat  /recruteur/{offre,tri,equite}  /presentation  │
    polls GET /api/jobs/{id} every second while a job runs                       │
                                                                                  ▼
  FastAPI (uvicorn, localhost:8000) ── serves /api/* and the built SPA (frontend/dist)

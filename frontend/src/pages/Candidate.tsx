@@ -342,18 +342,18 @@ export default function Candidate() {
   const step = chosen ? 3 : profile ? 1 : 0
   return (
     <>
-      <PageHeader eyebrow="Parcours candidat" title={<>De votre CV à une candidature <span className="text-brand-600">vérifiée</span></>}
+      <PageHeader eyebrow="Espace candidat" title={<>De votre CV à une candidature <span className="text-brand-600">vérifiée</span></>}
         lead="Choisissez un CV de démonstration ou déposez le vôtre : profil, offres classées, écart de compétences, puis une candidature dont chaque phrase est contrôlée.">
-        <div className="mt-8"><Stepper steps={['Profil · A1', 'Offres · A2', 'Adéquation · A3', 'Candidature · A4']} current={step} /></div>
+        <div className="mt-6"><Stepper steps={['Profil · A1', 'Offres · A2', 'Adéquation · A3', 'Candidature · A4']} current={step} /></div>
       </PageHeader>
-      <div className="mx-auto max-w-6xl space-y-6 px-6 py-10">
-        <CvPicker onProfile={p => { setProfile(p); setChosen(null) }} />
+      <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+        <div id="cv" className="scroll-mt-20"><CvPicker onProfile={p => { setProfile(p); setChosen(null); setTimeout(() => document.getElementById('profil')?.scrollIntoView({ behavior: 'smooth' }), 80) }} /></div>
         {profile ? (
           <>
-            <ProfileView r={profile} />
-            <Offers key={profile.profile_id} profile={profile} chosen={chosen?.offer.id ?? null}
-              onChoose={r => { setChosen(r); setTimeout(() => document.getElementById('application')?.scrollIntoView({ behavior: 'smooth' }), 50) }} />
-            <div id="application">{chosen && <ApplicationView key={chosen.offer.id} profile={profile} row={chosen} />}</div>
+            <div id="profil" className="scroll-mt-20"><ProfileView r={profile} /></div>
+            <div id="offres" className="scroll-mt-20"><Offers key={profile.profile_id} profile={profile} chosen={chosen?.offer.id ?? null}
+              onChoose={r => { setChosen(r); setTimeout(() => document.getElementById('application')?.scrollIntoView({ behavior: 'smooth' }), 50) }} /></div>
+            <div id="application" className="scroll-mt-20">{chosen && <ApplicationView key={chosen.offer.id} profile={profile} row={chosen} />}</div>
           </>
         ) : (
           <Empty icon={<UserRound className="h-5 w-5" />} title="Aucun profil pour l'instant">Analysez un CV pour voir le profil, les offres et rédiger une candidature.</Empty>

@@ -21,12 +21,12 @@ export function Logo({ light = false }: { light?: boolean }) {
 }
 
 const NAV = [
-  { to: '/candidat', label: 'Candidat' },
-  { to: '/recruteur', label: 'Recruteur' },
-  { to: '/equite', label: 'Équité' },
+  { to: '/candidat', label: 'Espace candidat' },
+  { to: '/recruteur/offre', label: 'Espace recruteur' },
+  { to: '/recruteur/equite', label: "Audit d'équité" },
 ]
 
-function HealthPill() {
+export function HealthPill({ className }: { className?: string }) {
   const [h, setH] = useState<Health | null>(null)
   const [down, setDown] = useState(false)
   useEffect(() => {
@@ -39,7 +39,7 @@ function HealthPill() {
   const ok = h && !down && h.ollama
   return (
     <span title={down ? 'API hors ligne' : h ? `GPU : ${h.gpu} · Ollama : ${h.ollama ? 'prêt' : 'arrêté'} · tâches en cours : ${h.queue}` : ''}
-      className="hidden items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-500 lg:inline-flex">
+      className={cx('items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-500', className ?? 'hidden lg:inline-flex')}>
       <span className={cx('h-2 w-2 rounded-full', down ? 'bg-bad-600' : ok ? 'bg-ok-600' : 'bg-warn-600')} />
       <Cpu className="h-3.5 w-3.5" />
       {down ? 'API hors ligne' : h ? `${h.gpu}${h.ollama ? '' : ' · LLM arrêté'}${h.queue ? ` · ${h.queue} en cours` : ''}` : '…'}
@@ -67,8 +67,8 @@ export default function Layout() {
           </nav>
           <div className="flex items-center gap-3">
             <HealthPill />
-            <Link to="/candidat" className="hidden rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 sm:inline-flex">
-              Essayer
+            <Link to="/" className="hidden rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 sm:inline-flex">
+              Entrer
             </Link>
             <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
           </div>

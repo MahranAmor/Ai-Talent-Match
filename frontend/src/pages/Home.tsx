@@ -131,7 +131,7 @@ export default function Home() {
               <Link to="/candidat" className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-brand-700">
                 Je suis candidat·e <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/recruteur" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 font-semibold text-ink-900 transition hover:border-brand-200 hover:bg-brand-50">
+              <Link to="/recruteur/offre" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 font-semibold text-ink-900 transition hover:border-brand-200 hover:bg-brand-50">
                 Je recrute <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -222,7 +222,7 @@ export default function Home() {
           </div>
           <div className="flex gap-3">
             <Link to="/candidat" className="rounded-xl bg-white px-5 py-3 font-semibold text-brand-700 transition hover:bg-brand-50">Parcours candidat</Link>
-            <Link to="/recruteur" className="rounded-xl border border-white/40 px-5 py-3 font-semibold text-white transition hover:bg-white/10">Parcours recruteur</Link>
+            <Link to="/recruteur/offre" className="rounded-xl border border-white/40 px-5 py-3 font-semibold text-white transition hover:bg-white/10">Parcours recruteur</Link>
           </div>
         </div>
       </section>

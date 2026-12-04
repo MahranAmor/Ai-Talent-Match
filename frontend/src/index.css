@@ -50,3 +50,21 @@ body { @apply bg-surface text-ink-900 antialiased; font-feature-settings: "cv11"
 }
 @keyframes pulse-dot { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
 .pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+
+/* ---------------------------------------------------------------- entry page motion */
+@keyframes fade-up { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+.fade-up { opacity: 0; animation: fade-up .7s cubic-bezier(.2, .7, .2, 1) forwards; }
+@keyframes blob { 0%, 100% { transform: translate(0, 0) scale(1) } 33% { transform: translate(40px, -30px) scale(1.08) } 66% { transform: translate(-30px, 25px) scale(.95) } }
+.blob { animation: blob 18s ease-in-out infinite; }
+@keyframes word-in { from { opacity: 0; transform: translateY(60%); filter: blur(6px) } to { opacity: 1; transform: none; filter: none } }
+.word-in { display: inline-block; animation: word-in .55s cubic-bezier(.2, .7, .2, 1); }
+@keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+.shimmer { background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%) no-repeat;
+           background-size: 200% 100%; animation: shimmer 2.8s ease-in-out infinite; }
+@keyframes leave { to { opacity: 0; transform: scale(.97); filter: blur(4px) } }
+.leave { animation: leave .45s ease forwards; }
+@keyframes chosen { 0% { transform: scale(1) } 40% { transform: scale(1.04) } 100% { transform: scale(1.02) } }
+.chosen { animation: chosen .45s ease forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .fade-up, .word-in, .blob, .shimmer, .leave, .chosen { animation: none !important; opacity: 1 !important; }
+}
