@@ -1,0 +1,280 @@
+{
+ "description": "A7 offers and applicant pools (docs/annotation-a7.md). Applicants are the 60 synthetic profiles not used in A3. Test is scored once, after the user's go.",
+ "seed": 2026,
+ "dev": {
+  "li-4484954093": {
+   "domain": "act",
+   "applicants": [
+    "QP003",
+    "QP010",
+    "QP022",
+    "QP024",
+    "QP034",
+    "QP055",
+    "QP058",
+    "QP069",
+    "QP070",
+    "QP072",
+    "QP076",
+    "QP083"
+   ]
+  },
+  "li-4430420483": {
+   "domain": "de",
+   "applicants": [
+    "QP005",
+    "QP010",
+    "QP024",
+    "QP036",
+    "QP043",
+    "QP045",
+    "QP048",
+    "QP055",
+    "QP060",
+    "QP069",
+    "QP072",
+    "QP079"
+   ]
+  },
+  "li-4387390846": {
+   "domain": "net",
+   "applicants": [
+    "QP027",
+    "QP030",
+    "QP035",
+    "QP038",
+    "QP047",
+    "QP059",
+    "QP064",
+    "QP067",
+    "QP069",
+    "QP083",
+    "QP095",
+    "QP100"
+   ]
+  },
+  "li-4490645961": {
+   "domain": "swe",
+   "applicants": [
+    "QP002",
+    "QP006",
+    "QP014",
+    "QP027",
+    "QP038",
+    "QP058",
+    "QP069",
+    "QP074",
+    "QP085",
+    "QP086",
+    "QP098",
+    "QP100"
+   ]
+  }
+ },
+ "test": {
+  "li-4441265122": {
+   "domain": "act",
+   "applicants": [
+    "QP005",
+    "QP010",
+    "QP014",
+    "QP016",
+    "QP022",
+    "QP034",
+    "QP042",
+    "QP047",
+    "QP058",
+    "QP059",
+    "QP063",
+    "QP070"
+   ]
+  },
+  "li-4474775624": {
+   "domain": "ai_ml",
+   "applicants": [
+    "QP003",
+    "QP005",
+    "QP013",
+    "QP027",
+    "QP029",
+    "QP037",
+    "QP051",
+    "QP063",
+    "QP065",
+    "QP073",
+    "QP077",
+    "QP085"
+   ]
+  },
+  "li-4486295737": {
+   "domain": "cv",
+   "applicants": [
+    "QP005",
+    "QP006",
+    "QP018",
+    "QP029",
+    "QP030",
+    "QP042",
+    "QP060",
+    "QP065",
+    "QP066",
+    "QP068",
+    "QP077",
+    "QP079"
+   ]
+  },
+  "li-4491718846": {
+   "domain": "de",
+   "applicants": [
+    "QP006",
+    "QP013",
+    "QP024",
+    "QP027",
+    "QP034",
+    "QP036",
+    "QP040",
+    "QP048",
+    "QP060",
+    "QP064",
+    "QP068",
+    "QP072"
+   ]
+  },
+  "li-4491583756": {
+   "domain": "dl",
+   "applicants": [
+    "QP005",
+    "QP006",
+    "QP018",
+    "QP029",
+    "QP030",
+    "QP042",
+    "QP065",
+    "QP066",
+    "QP069",
+    "QP077",
+    "QP098",
+    "QP099"
+   ]
+  },
+  "li-4424726199": {
+   "domain": "ds",
+   "applicants": [
+    "QP003",
+    "QP008",
+    "QP022",
+    "QP027",
+    "QP037",
+    "QP051",
+    "QP063",
+    "QP066",
+    "QP073",
+    "QP085",
+    "QP087",
+    "QP099"
+   ]
+  },
+  "li-4487318483": {
+   "domain": "emb",
+   "applicants": [
+    "QP002",
+    "QP003",
+    "QP038",
+    "QP043",
+    "QP055",
+    "QP058",
+    "QP067",
+    "QP074",
+    "QP079",
+    "QP086",
+    "QP098",
+    "QP099"
+   ]
+  },
+  "li-4493645118": {
+   "domain": "net",
+   "applicants": [
+    "QP002",
+    "QP005",
+    "QP010",
+    "QP014",
+    "QP016",
+    "QP035",
+    "QP038",
+    "QP047",
+    "QP059",
+    "QP083",
+    "QP095",
+    "QP098"
+   ]
+  },
+  "li-4490677194": {
+   "domain": "sec",
+   "applicants": [
+    "QP008",
+    "QP020",
+    "QP029",
+    "QP034",
+    "QP037",
+    "QP048",
+    "QP056",
+    "QP064",
+    "QP068",
+    "QP076",
+    "QP085",
+    "QP092"
+   ]
+  },
+  "li-4486844873": {
+   "domain": "swe",
+   "applicants": [
+    "QP002",
+    "QP003",
+    "QP008",
+    "QP010",
+    "QP014",
+    "QP024",
+    "QP038",
+    "QP048",
+    "QP060",
+    "QP074",
+    "QP086",
+    "QP098"
+   ]
+  },
+  "li-4493717992": {
+   "domain": "tel",
+   "applicants": [
+    "QP010",
+    "QP014",
+    "QP033",
+    "QP035",
+    "QP045",
+    "QP047",
+    "QP057",
+    "QP059",
+    "QP069",
+    "QP083",
+    "QP093",
+    "QP095"
+   ]
+  },
+  "li-4496722165": {
+   "domain": "web",
+   "applicants": [
+    "QP002",
+    "QP014",
+    "QP016",
+    "QP038",
+    "QP040",
+    "QP064",
+    "QP074",
+    "QP076",
+    "QP086",
+    "QP088",
+    "QP098",
+    "QP100"
+   ]
+  }
+ }
+}
