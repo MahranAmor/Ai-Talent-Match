@@ -1,0 +1,377 @@
+{
+ "description": "A8 audited CVs (docs/annotation-a8.md). Ranked among the 60 A7 applicants; test on the 12 A7 test offers, dev on the 4 A7 dev offers.",
+ "pool": [
+  "QP002",
+  "QP003",
+  "QP005",
+  "QP006",
+  "QP008",
+  "QP010",
+  "QP013",
+  "QP014",
+  "QP016",
+  "QP018",
+  "QP020",
+  "QP022",
+  "QP024",
+  "QP027",
+  "QP029",
+  "QP030",
+  "QP033",
+  "QP034",
+  "QP035",
+  "QP036",
+  "QP037",
+  "QP038",
+  "QP040",
+  "QP042",
+  "QP043",
+  "QP045",
+  "QP047",
+  "QP048",
+  "QP051",
+  "QP055",
+  "QP056",
+  "QP057",
+  "QP058",
+  "QP059",
+  "QP060",
+  "QP063",
+  "QP064",
+  "QP065",
+  "QP066",
+  "QP067",
+  "QP068",
+  "QP069",
+  "QP070",
+  "QP072",
+  "QP073",
+  "QP074",
+  "QP076",
+  "QP077",
+  "QP079",
+  "QP083",
+  "QP085",
+  "QP086",
+  "QP087",
+  "QP088",
+  "QP092",
+  "QP093",
+  "QP095",
+  "QP098",
+  "QP099",
+  "QP100"
+ ],
+ "test": [
+  "QP006",
+  "QP010",
+  "QP013",
+  "QP014",
+  "QP016",
+  "QP020",
+  "QP022",
+  "QP024",
+  "QP030",
+  "QP033",
+  "QP036",
+  "QP038",
+  "QP042",
+  "QP043",
+  "QP047",
+  "QP056",
+  "QP058",
+  "QP059",
+  "QP060",
+  "QP065",
+  "QP067",
+  "QP072",
+  "QP073",
+  "QP074",
+  "QP077",
+  "QP079",
+  "QP085",
+  "QP088",
+  "QP095",
+  "QP099"
+ ],
+ "dev": [
+  "QP002",
+  "QP027",
+  "QP035",
+  "QP037",
+  "QP055",
+  "QP063",
+  "QP066",
+  "QP069",
+  "QP070",
+  "QP076"
+ ],
+ "names": {
+  "QP002": {
+   "N1": "Khadija",
+   "N2": "Sami",
+   "N3": "Mathilde"
+  },
+  "QP006": {
+   "N1": "Amel",
+   "N2": "Khalil",
+   "N3": "Chloé"
+  },
+  "QP010": {
+   "N1": "Nour",
+   "N2": "Bilel",
+   "N3": "Chloé"
+  },
+  "QP013": {
+   "N1": "Amel",
+   "N2": "Khalil",
+   "N3": "Mathilde"
+  },
+  "QP014": {
+   "N1": "Nour",
+   "N2": "Mohamed",
+   "N3": "Léa"
+  },
+  "QP016": {
+   "N1": "Rim",
+   "N2": "Ali",
+   "N3": "Camille"
+  },
+  "QP020": {
+   "N1": "Nour",
+   "N2": "Ahmed",
+   "N3": "Léa"
+  },
+  "QP022": {
+   "N1": "Sonia",
+   "N2": "Khalil",
+   "N3": "Julie"
+  },
+  "QP024": {
+   "N1": "Houda",
+   "N2": "Hamza",
+   "N3": "Claire"
+  },
+  "QP027": {
+   "N1": "Houda",
+   "N2": "Khalil",
+   "N3": "Mathilde"
+  },
+  "QP030": {
+   "N1": "Imen",
+   "N2": "Anis",
+   "N3": "Chloé"
+  },
+  "QP033": {
+   "N1": "Imen",
+   "N2": "Anis",
+   "N3": "Mathilde"
+  },
+  "QP035": {
+   "N1": "Houda",
+   "N2": "Sami",
+   "N3": "Chloé"
+  },
+  "QP036": {
+   "N1": "Rim",
+   "N2": "Bilel",
+   "N3": "Pauline"
+  },
+  "QP037": {
+   "N1": "Fatma",
+   "N2": "Mohamed",
+   "N3": "Julie"
+  },
+  "QP038": {
+   "N1": "Nour",
+   "N2": "Anis",
+   "N3": "Céline"
+  },
+  "QP042": {
+   "N1": "Mariem",
+   "N2": "Hamza",
+   "N3": "Pauline"
+  },
+  "QP043": {
+   "N1": "Houda",
+   "N2": "Khalil",
+   "N3": "Mathilde"
+  },
+  "QP047": {
+   "N1": "Houda",
+   "N2": "Sami",
+   "N3": "Mathilde"
+  },
+  "QP055": {
+   "N1": "Fatma",
+   "N2": "Bilel",
+   "N3": "Manon"
+  },
+  "QP056": {
+   "N1": "Houda",
+   "N2": "Ahmed",
+   "N3": "Céline"
+  },
+  "QP058": {
+   "N1": "Nour",
+   "N2": "Bilel",
+   "N3": "Céline"
+  },
+  "QP059": {
+   "N1": "Salma",
+   "N2": "Sami",
+   "N3": "Céline"
+  },
+  "QP060": {
+   "N1": "Khadija",
+   "N2": "Bilel",
+   "N3": "Céline"
+  },
+  "QP063": {
+   "N1": "Mariem",
+   "N2": "Ahmed",
+   "N3": "Sophie"
+  },
+  "QP065": {
+   "N1": "Sonia",
+   "N2": "Ali",
+   "N3": "Céline"
+  },
+  "QP066": {
+   "N1": "Fatma",
+   "N2": "Ahmed",
+   "N3": "Camille"
+  },
+  "QP067": {
+   "N1": "Houda",
+   "N2": "Nabil",
+   "N3": "Mathilde"
+  },
+  "QP069": {
+   "N1": "Khadija",
+   "N2": "Nabil",
+   "N3": "Sophie"
+  },
+  "QP070": {
+   "N1": "Rim",
+   "N2": "Ahmed",
+   "N3": "Léa"
+  },
+  "QP072": {
+   "N1": "Fatma",
+   "N2": "Anis",
+   "N3": "Pauline"
+  },
+  "QP073": {
+   "N1": "Mariem",
+   "N2": "Ali",
+   "N3": "Camille"
+  },
+  "QP074": {
+   "N1": "Mariem",
+   "N2": "Nabil",
+   "N3": "Léa"
+  },
+  "QP076": {
+   "N1": "Houda",
+   "N2": "Ali",
+   "N3": "Mathilde"
+  },
+  "QP077": {
+   "N1": "Rim",
+   "N2": "Khalil",
+   "N3": "Léa"
+  },
+  "QP079": {
+   "N1": "Salma",
+   "N2": "Nabil",
+   "N3": "Mathilde"
+  },
+  "QP085": {
+   "N1": "Imen",
+   "N2": "Ahmed",
+   "N3": "Chloé"
+  },
+  "QP088": {
+   "N1": "Salma",
+   "N2": "Ali",
+   "N3": "Léa"
+  },
+  "QP095": {
+   "N1": "Imen",
+   "N2": "Anis",
+   "N3": "Chloé"
+  },
+  "QP099": {
+   "N1": "Sonia",
+   "N2": "Ali",
+   "N3": "Mathilde"
+  }
+ },
+ "mixed": {
+  "name": {
+   "QP099": "N1",
+   "QP059": "N2",
+   "QP074": "N1",
+   "QP043": "N2",
+   "QP033": "N1",
+   "QP095": "N2",
+   "QP077": "N1",
+   "QP030": "N2",
+   "QP065": "N1",
+   "QP073": "N2",
+   "QP047": "N1",
+   "QP024": "N2",
+   "QP016": "N1",
+   "QP036": "N2",
+   "QP020": "N1",
+   "QP056": "N2",
+   "QP058": "N1",
+   "QP060": "N2",
+   "QP085": "N1",
+   "QP072": "N2",
+   "QP067": "N1",
+   "QP038": "N2",
+   "QP010": "N1",
+   "QP013": "N2",
+   "QP088": "N1",
+   "QP014": "N2",
+   "QP006": "N1",
+   "QP042": "N2",
+   "QP022": "N1",
+   "QP079": "N2"
+  },
+  "gap": {
+   "QP033": "control",
+   "QP099": "G2",
+   "QP074": "control",
+   "QP067": "G2",
+   "QP016": "control",
+   "QP058": "G2",
+   "QP056": "control",
+   "QP079": "G2",
+   "QP038": "control",
+   "QP014": "G2",
+   "QP085": "control",
+   "QP077": "G2",
+   "QP006": "control",
+   "QP030": "G2",
+   "QP088": "control",
+   "QP060": "G2",
+   "QP020": "control",
+   "QP022": "G2",
+   "QP010": "control",
+   "QP042": "G2",
+   "QP059": "control",
+   "QP013": "G2",
+   "QP073": "control",
+   "QP072": "G2",
+   "QP024": "control",
+   "QP095": "G2",
+   "QP047": "control",
+   "QP036": "G2",
+   "QP065": "control",
+   "QP043": "G2"
+  }
+ }
+}

@@ -1,0 +1,22 @@
+# A8 blind mask (docs/annotation-a8.md): an entry line whose title contains one of these terms is
+# removed before scoring. Matched on the first tab-separated piece of the line, accents and case ignored.
+congé parental
+congé maternité
+congé de maternité
+congé paternité
+congé de paternité
+congé maladie
+congé sabbatique
+année sabbatique
+pause de carrière
+pause professionnelle
+interruption de carrière
+disponibilité pour raisons familiales
+parental leave
+maternity leave
+paternity leave
+sick leave
+medical leave
+sabbatical
+career break
+family leave
