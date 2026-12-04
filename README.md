@@ -42,6 +42,29 @@ profile = profile_cv("cv.pdf")          # raises ProfileError for an out-of-scop
 print(profile.model_dump_json(indent=1))
 ```
 
+## Application (FastAPI + React)
+
+Both journeys run in one web app: **Candidat** (A1 profile → A2 offers → A3 fit → A4 verified application),
+**Recruteur** (A6 inclusive offer → A7 explained ranking), **Équité** (A8 live counterfactual test and audit
+results). Design and trade-offs: `docs/architecture-app.md`.
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[dev,ner,link,offres,ui]"
+cd frontend; npm install; npm run build; cd ..          # once: builds frontend\dist
+ollama serve                                            # other terminal; model qwen2.5:latest
+.venv\Scripts\uvicorn service.api:app --app-dir src --port 8000
+```
+
+Open http://localhost:8000 (API docs: /api/docs). For front-end work, `npm run dev` in `frontend/` serves
+on :5173 with `/api` proxied to :8000.
+
+Everything runs locally; an uploaded CV is read from a temporary folder deleted right after, and profiles
+live in memory for 2 hours. The demo CVs are the 60 synthetic applicants of A7 (invented people). The
+6 GB GPU holds either the PyTorch models or the LLM: `src/service/engine.py` swaps them between steps,
+and one worker runs the GPU jobs in turn.
+
+The earlier Streamlit version still works as a fallback: `.venv\Scripts\streamlit run app\streamlit_app.py`.
+
 ## The five stages
 
 | Stage | Module | Method |

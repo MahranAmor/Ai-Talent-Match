@@ -22,6 +22,8 @@ link = ["sentence-transformers>=3,<5", "numpy"]
 data = ["requests", "certifi"]
 # A2 (offer search): BGE-M3 runs on the ner extra's torch/transformers; the agent needs Ollama.
 offres = ["qdrant-client>=1.12,<2", "langgraph>=0.6,<0.7", "safetensors", "huggingface_hub", "lightgbm>=4.3,<5"]
+# Application: FastAPI back end (src/service/api.py) and the Streamlit fallback (app/)
+ui = ["fastapi>=0.115", "uvicorn>=0.30", "python-multipart", "streamlit>=1.46", "pandas"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
