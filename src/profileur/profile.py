@@ -48,7 +48,7 @@ from profileur.schema import (CandidateProfile, DateExtraite, Education, Experie
 from profileur.segment import CrfSegmenter, Label
 from pydantic import BaseModel
 
-STAGE_VERSION = "stage5-0.2.0"
+STAGE_VERSION = "stage5-0.3.0"
 PIPELINE_VERSION = "+".join([stage1.STAGE_VERSION, stage2.STAGE_VERSION, stage3.STAGE_VERSION,
                              stage4.STAGE_VERSION, STAGE_VERSION])
 
@@ -69,6 +69,13 @@ VOLUNTEER_ROLE = re.compile(r"\b(treasurer|tresorier|tresoriere|member|membre|ch
 STUDENT_ORG = re.compile(r"\b(ieee|student branch|club|enactus|junior entreprise|junior enterprise|scouts?|rotary|interact|"
                          r"jci|securinets|aiesec|gdsc|association|bde|student chapter|sb)\b")
 VOLUNTEERING = re.compile(r"\b(benevole|benevolat|volunteer|volunteering)\b")
+# A personal leave or break written as an entry ("Congé parental  Juin 2023 – Août 2024") is not a job: no
+# occupation, no months of work. Found by the A8 audit (reports/a8.md), where such an entry was linked to
+# "child day care worker". Same terms as the A8 mask, resources/a8/masque.txt (kept in sync by a test).
+PERSONAL_LEAVE = re.compile(r"\b(conge (de )?(parental|maternite|paternite|maladie|sabbatique)|annee sabbatique|"
+                            r"pause (de carriere|professionnelle)|interruption de carriere|"
+                            r"disponibilite pour raisons familiales|"
+                            r"(parental|maternity|paternity|sick|medical|family) leave|sabbatical|career break)\b")
 DEGREE_WORDS = re.compile(r"\b(degree|diplome|diploma|licence|license|bachelor|master|mastere|msc|bsc|mba|phd|doctorat|"
                           r"ingenieur|engineering|baccalaureat|baccalaureate|bac|dut|bts|deug|cycle|prepa|preparatoire|"
                           r"preparatory|classes preparatoires|certificate|certificat)\b")
@@ -156,6 +163,11 @@ class Entry:
     lines: set[int] = field(default_factory=set)
 
 
+def leave_line(text: str) -> bool:
+    """The title of the line (its first tab-separated piece) names a personal leave or break."""
+    return bool(PERSONAL_LEAVE.search(_fold(text.split("\t")[0])))
+
+
 def find_entries(doc: ExtractedDocument, labels: list[str], ents: list[Entity]) -> list[Entry]:
     starts = [l.start for l in doc.lines]
     line_of = lambda pos: max(0, bisect.bisect_right(starts, pos) - 1)
@@ -189,7 +201,8 @@ def find_entries(doc: ExtractedDocument, labels: list[str], ents: list[Entity]) 
                         doc.lines[a - 1].bold >= 0.5 or a - 1 == i) and not (block and a - 1 in block[-1].header):
                     first = a - 1  # a title written above the dates
                 header = list(range(first, a + 1))
-                if a + 1 <= j and not doc.lines[a + 1].bullet and a + 1 not in anchors and \
+                # a personal leave takes no subtitle: the line below is the next job's (wrapped) header
+                if a + 1 <= j and not leave_line(doc.lines[a].text) and not doc.lines[a + 1].bullet and a + 1 not in anchors and \
                         not doc.lines[a + 1].text[:1].islower() and not listed(a + 1):
                     header.append(a + 1)  # a title or subtitle written below
                 if block:
@@ -433,6 +446,10 @@ class Profiler:
                          else _first_piece(doc, _title_line(doc, e.header), e.date))
                 intitule = _extrait(text, *piece) if piece else None
                 if intitule is None:
+                    continue
+                anchor = line_of(e.date.start) if e.date is not None else e.header[-1]
+                if any(leave_line(doc.lines[k].text) for k in e.header if k <= anchor):
+                    e.section = Label.OTHER.value  # a leave, not a job (only the title and date lines are read)
                     continue
                 header_text = _fold(" ".join(doc.lines[k].text for k in e.header))
                 title_text = _fold(intitule.valeur)

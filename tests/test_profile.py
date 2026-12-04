@@ -169,6 +169,49 @@ def test_volunteer_roles_are_not_jobs():
     assert p.mois_experience_total == 40  # Sep 2023 - Dec 2026: the treasurer months are not work
 
 
+def test_a_personal_leave_is_not_a_job():
+    lines = [("Expérience professionnelle", "SECTION_HEADER", False, 1.0),
+             ("Data engineer — Kerkennah Lines\tSept. 2024 – Aujourd'hui", "EXPERIENCE", False, 1.0),
+             ("Construit un lakehouse, pas de congé parental ici", "EXPERIENCE", True, 0.0),
+             ("Congé parental\tJuin 2023 – Août 2024", "EXPERIENCE", False, 1.0),
+             ("Stagiaire data engineer — Elyos Energy\tFévr. 2022 – Juil. 2022", "EXPERIENCE", False, 1.0),
+             ("Écrit des pipelines", "EXPERIENCE", True, 0.0)]
+    doc = doc_of([t for t, *_ in lines])
+    for line, (_, _, bullet, bold) in zip(doc.lines, lines):
+        line.bullet, line.bold = bullet, bold
+    p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+    assert [e.intitule.valeur for e in p.experiences] == ["Data engineer", "Stagiaire data engineer"]
+    assert p.mois_experience_total == 28  # Sep 2024 - Dec 2026: the leave months are not work
+
+
+def test_a_leave_does_not_take_the_next_wrapped_header():
+    def jobs(with_leave: bool):
+        lines = [("Expérience professionnelle", "SECTION_HEADER", False, 1.0),
+                 ("Ingénieure vision — Olivia Agritech\tMars 2025 – Aujourd'hui", "EXPERIENCE", False, 1.0),
+                 ("Déploie des modèles", "EXPERIENCE", True, 0.0)]
+        lines += [("Congé parental\tJanv. 2024 – Févr. 2025", "EXPERIENCE", False, 1.0)] if with_leave else []
+        lines += [("Orbisat Imaging — Stagiaire en vision (projet de fin", "EXPERIENCE", False, 1.0),
+                  ("d'études)\tJuil. 2023 – Déc. 2023", "EXPERIENCE", False, 1.0),
+                  ("Cartographie des serres", "EXPERIENCE", True, 0.0)]
+        doc = doc_of([t for t, *_ in lines])
+        for line, (_, _, bullet, bold) in zip(doc.lines, lines):
+            line.bullet, line.bold = bullet, bold
+        p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+        return [e.intitule.valeur for e in p.experiences], p.mois_experience_total, p.mois_stage_total
+    assert jobs(True) == jobs(False)
+
+
+def test_the_leave_filter_covers_the_a8_mask_lexicon():
+    from pathlib import Path
+    from profileur.entities import _fold
+    from profileur.profile import PERSONAL_LEAVE
+    terms = [t.strip() for t in Path("resources/a8/masque.txt").read_text(encoding="utf-8").splitlines()
+             if t.strip() and not t.startswith("#")]
+    assert terms and all(PERSONAL_LEAVE.search(_fold(t)) for t in terms)
+    for job in ["Data engineer", "Responsable congés et paie", "Leave management system developer"]:
+        assert not PERSONAL_LEAVE.search(_fold(job))
+
+
 def test_a_volunteer_section_is_never_experience():
     from profileur.segment import volunteer_sections
     doc = doc_of(["Name", "Vie associative", "Trésorier, Club Robotique 2024", "Experience", "Data Engineer 2025"])
