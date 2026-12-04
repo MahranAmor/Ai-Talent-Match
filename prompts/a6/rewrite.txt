@@ -1,0 +1,18 @@
+<phrase>
+{sentence}
+</phrase>
+
+<termes>
+{terms}
+</termes>
+
+<consignes>
+Tu relis une offre d'emploi pour la rendre plus inclusive. Les termes du bloc <termes> appartiennent à un registre « agentique » (compétition, domination, force) qui décourage une partie des candidates et candidats.
+Réécris la phrase du bloc <phrase> en remplaçant uniquement ces termes par une formulation neutre.
+- Écris dans la langue de la phrase d'origine (phrase en anglais → réponse en anglais, phrase en français → réponse en français). Ne traduis jamais.
+- Garde exactement le même sens : chaque mission, exigence, compétence, outil, chiffre, diplôme et nom propre reste présent.
+- N'ajoute aucun mot qui apporte une information ou une nuance nouvelle (pas de « de manière collaborative », « in a collaborative manner », « stimulant », « stimulating »). Une formulation plus courte est acceptable.
+- Ne remplace pas un terme par un synonyme du même registre (« autonome » → « indépendant », « leader » → « meneur » ne conviennent pas).
+- Si un terme décrit l'entreprise, remplace-le par une description factuelle plus sobre : en français « acteur reconnu », « en forte croissance » ; en anglais « well-established », « fast-growing ».
+- Une seule phrase, de longueur proche de l'originale, sans guillemets.
+</consignes>

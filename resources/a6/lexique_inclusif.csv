@@ -1,0 +1,167 @@
+langue,terme,registre,source,remplacement
+en,active,agentique,gaucher2011,engaged
+en,adventurous,agentique,gaucher2011,curious
+en,aggress*,agentique,gaucher2011,proactive
+en,ambitio*,agentique,gaucher2011,motivated
+en,analytical,agentique,gaucher2011 (narrowed on dev),
+en,assert*,agentique,gaucher2011,clear
+en,athlet*,agentique,gaucher2011,
+en,autonom*,agentique,gaucher2011,able to organise your own work
+en,boast*,agentique,gaucher2011,
+en,challeng*,agentique,gaucher2011,problems / issues (noun); complex (adjective)
+en,compet*,agentique,gaucher2011,skilled
+en,confident,agentique,gaucher2011,comfortable
+en,courag*,agentique,gaucher2011,willing to try
+en,decide,agentique,gaucher2011,choose
+en,decisive,agentique,gaucher2011,clear in your choices
+en,decision*,agentique,gaucher2011,
+en,determin*,agentique,gaucher2011,committed
+en,dominant,agentique,gaucher2011,recognised
+en,domina*,agentique,gaucher2011,recognised
+en,force*,agentique,gaucher2011,
+en,greedy,agentique,gaucher2011,
+en,headstrong,agentique,gaucher2011,
+en,hierarch*,agentique,gaucher2011,
+en,hostil*,agentique,gaucher2011,
+en,impulsive,agentique,gaucher2011,
+en,independen*,agentique,gaucher2011,self-organised
+en,individual*,agentique,gaucher2011,
+en,intellect*,agentique,gaucher2011,curious
+en,lead*,agentique,gaucher2011,
+en,logic,agentique,gaucher2011,
+en,masculine,agentique,gaucher2011,
+en,objective,agentique,gaucher2011,
+en,opinion,agentique,gaucher2011,
+en,outspoken,agentique,gaucher2011,open
+en,persist,agentique,gaucher2011,keep going
+en,principle*,agentique,gaucher2011,
+en,reckless,agentique,gaucher2011,
+en,stubborn,agentique,gaucher2011,persevering
+en,superior,agentique,gaucher2011,excellent
+en,self-confiden*,agentique,gaucher2011,comfortable
+en,self-relian*,agentique,gaucher2011,self-organised
+en,self-sufficien*,agentique,gaucher2011,self-organised
+en,affectionate,communal,gaucher2011,
+en,child*,communal,gaucher2011,
+en,cheer*,communal,gaucher2011,
+en,commit*,communal,gaucher2011,
+en,communal,communal,gaucher2011,
+en,compassion*,communal,gaucher2011,
+en,connect*,communal,gaucher2011,
+en,considerate,communal,gaucher2011,
+en,cooperat*,communal,gaucher2011,
+en,depend*,communal,gaucher2011,
+en,emotiona*,communal,gaucher2011,
+en,empath*,communal,gaucher2011,
+en,feminine,communal,gaucher2011,
+en,flatterable,communal,gaucher2011,
+en,gentle,communal,gaucher2011,
+en,honest,communal,gaucher2011,
+en,interpersonal,communal,gaucher2011,
+en,interdependen*,communal,gaucher2011,
+en,kind,communal,gaucher2011,
+en,kinship,communal,gaucher2011,
+en,loyal*,communal,gaucher2011,
+en,modesty,communal,gaucher2011,
+en,nag,communal,gaucher2011,
+en,nurtur*,communal,gaucher2011,
+en,pleasant*,communal,gaucher2011,
+en,polite,communal,gaucher2011,
+en,quiet*,communal,gaucher2011,
+en,respon*,communal,gaucher2011,
+en,sensitiv*,communal,gaucher2011,
+en,submissive,communal,gaucher2011,
+en,support*,communal,gaucher2011,
+en,sympath*,communal,gaucher2011,
+en,tender*,communal,gaucher2011,
+en,together*,communal,gaucher2011,
+en,trust*,communal,gaucher2011,
+en,understand*,communal,gaucher2011,
+en,warm*,communal,gaucher2011,
+en,whin*,communal,gaucher2011,
+en,yield*,communal,gaucher2011,
+fr,agressi*,agentique,adaptation,proactif ou proactive
+fr,ambiti*,agentique,adaptation,motivé·e
+fr,affirmé*,agentique,adaptation,clair·e
+fr,athlét*,agentique,adaptation,
+fr,autonome*,agentique,adaptation,capable d'organiser votre travail
+fr,autonomie,agentique,adaptation,organisation de votre travail
+fr,challeng*,agentique,adaptation,enjeux / problématiques (nom) ; complexe (adjectif)
+fr,compétiti*,agentique,adaptation,exigeant sur la qualité
+fr,sûr de soi,agentique,adaptation,à l'aise
+fr,sûre de soi,agentique,adaptation,à l'aise
+fr,courag*,agentique,adaptation,prêt·e à essayer
+fr,décisif,agentique,adaptation,clair·e dans ses choix
+fr,décisive,agentique,adaptation,clair·e dans ses choix
+fr,décisifs,agentique,adaptation,clair·e dans ses choix
+fr,décisives,agentique,adaptation,clair·e dans ses choix
+fr,déterminé,agentique,adaptation,engagé·e
+fr,déterminée,agentique,adaptation,engagé·e
+fr,déterminés,agentique,adaptation,engagé·e
+fr,déterminées,agentique,adaptation,engagé·e
+fr,détermination,agentique,adaptation,engagement
+fr,dominan*,agentique,adaptation,reconnu·e
+fr,domin*,agentique,adaptation,
+fr,force de proposition,agentique,adaptation,source d'idées
+fr,hiérarchi*,agentique,adaptation,
+fr,impulsi*,agentique,adaptation,
+fr,indépendan*,agentique,adaptation,
+fr,individualis*,agentique,adaptation,
+fr,intellect*,agentique,adaptation,curieux ou curieuse
+fr,leader*,agentique,adaptation,
+fr,leadership,agentique,adaptation,capacité à fédérer
+fr,logique,agentique,adaptation,
+fr,opiniâtre*,agentique,adaptation,persévérant·e
+fr,pugnac*,agentique,adaptation,persévérance
+fr,fonceu*,agentique,adaptation,motivé·e
+fr,battant*,agentique,adaptation,motivé·e
+fr,combati*,agentique,adaptation,persévérant·e
+fr,tenace*,agentique,adaptation,persévérant·e
+fr,ténacité,agentique,adaptation,persévérance
+fr,conquérant*,agentique,adaptation,
+fr,gagnant*,agentique,adaptation,
+fr,gagneu*,agentique,adaptation,motivé·e
+fr,résistance au stress,agentique,adaptation,capacité à gérer les priorités
+fr,meneu*,agentique,adaptation,
+fr,chef de file,agentique,adaptation,référent·e
+fr,leader né,agentique,adaptation,personne qui fédère
+fr,audaci*,agentique,adaptation,curieux ou curieuse
+fr,dynamique*,agentique,adaptation,motivé·e
+fr,exigeant*,agentique,adaptation,attentif ou attentive à la qualité
+fr,bienveill*,communal,adaptation,
+fr,collabor*,communal,adaptation,
+fr,coopér*,communal,adaptation,
+fr,empath*,communal,adaptation,
+fr,à l'écoute,communal,adaptation,
+fr,écoute,communal,adaptation,
+fr,entraide,communal,adaptation,
+fr,solidari*,communal,adaptation,
+fr,soutien,communal,adaptation,
+fr,souten*,communal,adaptation,
+fr,accompagn*,communal,adaptation,
+fr,de confiance,communal,adaptation,
+fr,honnête*,communal,adaptation,
+fr,loyal*,communal,adaptation,
+fr,chaleureu*,communal,adaptation,
+fr,convivial*,communal,adaptation,
+fr,attentionn*,communal,adaptation,
+fr,sensible*,communal,adaptation,
+fr,compréhensi*,communal,adaptation,
+fr,engagé*,communal,adaptation,
+fr,engagement,communal,adaptation,
+fr,responsab*,communal,adaptation,
+fr,relationnel*,communal,adaptation,
+fr,interpersonnel*,communal,adaptation,
+fr,ensemble,communal,adaptation,
+fr,partag*,communal,adaptation,
+fr,esprit d'équipe,communal,adaptation,
+fr,aimable,communal,adaptation,
+fr,patience,communal,adaptation,
+fr,douceur,communal,adaptation,
+fr,attentif*,communal,adaptation,
+fr,attentive*,communal,adaptation,
+fr,respect*,communal,adaptation,
+fr,inclusi*,communal,adaptation,
+fr,bien-être,communal,adaptation,
+fr,épanouiss*,communal,adaptation,
+fr,harmonie,communal,adaptation,

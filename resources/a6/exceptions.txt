@@ -1,0 +1,88 @@
+# Fixed phrases where a lexicon word is technical vocabulary, not a register (set on dev, docs/annotation-a6.md).
+# One phrase per line, matched as whole words, case and accents ignored. Masked before the lexicon is applied.
+# agentic false hits
+active directory
+active learning
+decision tree
+decision trees
+decision support
+decision-making process
+aide a la decision
+outils d'aide a la decision
+systemes decisionnels
+systeme decisionnel
+informatique decisionnelle
+decisionnel
+decisionnelle
+decisionnels
+key opinion leaders
+key opinion leader
+tech lead
+team lead
+lead developer
+lead engineer
+lead data scientist
+lead time
+lead generation
+leads to
+lead to
+business logic
+logic apps
+logique metier
+dans une logique
+competitive salary
+competitive compensation
+competitive package
+competitive benefits
+competences
+competence
+competencies
+competency
+competent
+intellectual property
+propriete intellectuelle
+individual contributor
+objective function
+force de vente
+# communal false hits
+responsibilities
+key responsibilities
+responsabilites
+vos responsabilites
+principales responsabilites
+connection
+connections
+connectivity
+connector
+connectors
+connected devices
+objets connectes
+bases de donnees relationnelles
+base de donnees relationnelle
+donnees relationnelles
+dependencies
+dependency
+depending on
+depends on
+dependent on
+understanding of
+l'ensemble
+ensemble des
+d'ensemble
+vue d'ensemble
+ensemble methods
+donnees sensibles
+collaborateurs
+collaboratrices
+collaborateur
+collaboratrice
+technical support
+it support
+support tickets
+# second dev pass
+independently of
+independent of
+time zone independent
+principles of
+the objective of
+kaggle competitions

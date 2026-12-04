@@ -1,0 +1,14 @@
+<brief>
+{brief}
+</brief>
+
+<consignes>
+Tu aides un recruteur à rédiger une offre d'emploi à partir du brief ci-dessus. Écris l'offre en {lang_name}.
+- Utilise toutes les informations du brief : intitulé exact du poste, contrat, lieu, mode de travail, niveau et chaque compétence citée.
+- N'invente aucun fait précis absent du brief : pas de nom d'entreprise, de salaire, de chiffre, d'outil, de diplôme, d'avantage ou de durée. Reste général quand le brief ne dit rien.
+- Style inclusif : formulations neutres et collaboratives, sans vocabulaire de compétition ou de domination (« leader », « agressif », « compétitif », « dominer », « ambitieux »), et sans s'adresser à un seul genre.
+- « accroche » : 2 phrases qui présentent le poste.
+- « missions » : 4 à 6 missions courtes.
+- « profil » : 3 à 6 attentes, dont chaque compétence du brief.
+- « conditions » : contrat, lieu, mode de travail.
+</consignes>
