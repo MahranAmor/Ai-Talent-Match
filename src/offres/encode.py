@@ -34,10 +34,23 @@ def to_safetensors(dst: Path = LOCAL, model: str = MODEL) -> Path:
     return dst
 
 
+def gpu_or_fail() -> str:
+    """'cuda', or stop with the fix. A silent CPU fallback turned minutes into hours once (2026-12-03: the
+    laptop's RTX 4050 did not come back after sleep). Set TALENTMATCH_ALLOW_CPU=1 to accept the CPU."""
+    import os
+    if torch.cuda.is_available():
+        return "cuda"
+    if os.environ.get("TALENTMATCH_ALLOW_CPU") == "1":
+        return "cpu"
+    raise RuntimeError("No CUDA GPU visible. The RTX 4050 usually drops out after sleep: restart the laptop "
+                       "(check Device Manager shows it without a warning). To run on the CPU anyway, slowly, "
+                       "set TALENTMATCH_ALLOW_CPU=1.")
+
+
 class BgeM3:
     def __init__(self, model: str | Path = LOCAL, device: str | None = None, max_length: int = 1024):
         path = to_safetensors() if Path(model) == LOCAL else Path(model)
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device or gpu_or_fail()
         self.tok = AutoTokenizer.from_pretrained(path)
         dtype = torch.float16 if self.device == "cuda" else torch.float32
         self.model = AutoModel.from_pretrained(path, torch_dtype=dtype).to(self.device).eval()

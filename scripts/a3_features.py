@@ -29,7 +29,8 @@ def rerank_scores(pairs: list[tuple[str, str]], batch: int = 8) -> list[float]:
     from huggingface_hub import snapshot_download
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
     path = snapshot_download(RERANKER, local_files_only=True)
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    from offres.encode import gpu_or_fail
+    dev = gpu_or_fail()
     tok = AutoTokenizer.from_pretrained(path)
     model = AutoModelForSequenceClassification.from_pretrained(
         path, dtype=torch.float16 if dev == "cuda" else torch.float32).to(dev).eval()

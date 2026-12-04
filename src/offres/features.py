@@ -54,6 +54,22 @@ def skill_features(d: SkillDictionary, p: CandidateProfile, o: JobOffer) -> dict
             "n_skill_missing_req": float(len(required - set(mine)))}
 
 
+def skill_gaps(d: SkillDictionary, p: CandidateProfile, o: JobOffer) -> tuple[list[str], list[str]]:
+    """The A3 explanation of the skills part, readable: (offer skills the candidate has, skills the
+    offer's profile section asks for that the CV does not show). One entry per dictionary label."""
+    mine = set(profile_skill_keys(p))
+
+    def labels(text: str) -> dict[str, set[str]]:
+        out: dict[str, set[str]] = {}
+        for e in d.find(SimpleNamespace(text=text, lines=[SimpleNamespace(start=0)])):
+            out.setdefault(e.value["label"], set()).update({_key(e.value["label"]), _key(e.text)})
+        return out
+    asked = labels(o.title + "\n" + o.description)
+    required = labels(dict(split_sections(o.description)).get("profil", "")) or asked
+    return (sorted(lab for lab, ks in asked.items() if ks & mine),
+            sorted(lab for lab, ks in required.items() if not ks & mine))
+
+
 def level_features(p: CandidateProfile, o: JobOffer, student: bool) -> dict[str, float]:
     want = candidate_level(p.mois_experience_total, student)
     have = offer_level(o)

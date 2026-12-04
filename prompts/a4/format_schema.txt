@@ -1,0 +1,1 @@
+Réponds en JSON selon le schéma imposé. Pour chaque phrase et chaque puce, mets dans "sources" les identifiants des passages du bloc <candidat> qui l'étayent (par exemple ["P4", "P7"]) ; une phrase sans passage qui l'étaye ne doit pas être écrite.

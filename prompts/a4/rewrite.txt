@@ -1,0 +1,15 @@
+<passages>
+{passages}
+</passages>
+
+<phrase>
+{sentence}
+</phrase>
+
+<consignes>
+Cette phrase d'une candidature n'est pas étayée par les passages du CV ci-dessus, et le candidat devra la défendre en entretien. Réécris-la en {lang_name} pour qu'elle ne dise que ce que ces passages disent, en gardant son rôle dans le texte.
+- Garde les faits présents dans les passages (outils, chiffres, employeur, projet) et retire tout ce qui n'y figure pas.
+- N'emploie aucun mot qui juge le niveau ou les qualités du candidat{flags}.
+- Si aucun passage ne permet de garder son idée, renvoie une chaîne vide.
+Réponds en JSON : {{"texte": "..."}}
+</consignes>
