@@ -1,5 +1,5 @@
 {
- "description": "Real CVs from friends, split by person (data/incoming/sources.csv). The dev CVs were used to find and fix errors, so they cannot measure the final result. Every real CV added from now on goes to test, which is opened once at the end.",
+ "description": "Real CVs from friends, split by person (data/incoming/sources.csv). The dev CVs were used to find and fix errors, so they cannot measure the final result. Every real CV added from now on goes to test, which is opened once at the end. The first test (R06-R18) was opened and scored on 2026-12-02 and is spent; R19-R20 (added 2026-12-04) form test2, unopened, for a later clean check.",
  "dev": [
   "R01",
   "R02",
@@ -21,5 +21,9 @@
   "R16",
   "R17",
   "R18"
+ ],
+ "test2": [
+  "R19",
+  "R20"
  ]
 }
