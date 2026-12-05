@@ -10,6 +10,7 @@ The NLI verifier (verify.py) runs after rag_schema to give the full system.
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 import urllib.request
@@ -18,7 +19,7 @@ from pathlib import Path
 from .schema import Application, GeneratedApplication, Passage, Unit
 
 OLLAMA = "http://localhost:11434/api/chat"
-MODEL = "qwen2.5:latest"
+MODEL = os.environ.get("TM_LLM", "qwen2.5:latest")  # TM_LLM: benchmark override (scripts/bench_*)
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts" / "a4"
 CONDITIONS = ["profile_free", "cv_free", "rag_free", "rag_schema"]
 LANG = {"fr": "français", "en": "anglais"}

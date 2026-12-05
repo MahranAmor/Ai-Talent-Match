@@ -7,6 +7,7 @@ The test set is generated once per condition (docs/annotation-a4.md); --set test
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -32,7 +33,7 @@ def main():
     jobs = jobs[:a.limit] if a.limit else jobs
     print(f"Ollama model on GPU: {require_ollama_gpu() * 100:.0f} %", flush=True)
     for cond in a.cond:
-        out = A4 / "runs" / a.set / f"{cond}_s{a.seed}"
+        out = A4 / "runs" / a.set / f"{cond}{os.environ.get('TM_RUN_TAG', '')}_s{a.seed}"  # TM_RUN_TAG: benchmark runs
         out.mkdir(parents=True, exist_ok=True)
         t0, done = time.time(), 0
         for j in jobs:

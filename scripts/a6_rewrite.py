@@ -8,6 +8,7 @@ The test set needs --confirm and is run once, after the user's go.
 """
 import argparse
 import json
+import os
 import statistics
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ def offers(split: str) -> list[dict]:
 
 
 def out_dir(split: str) -> Path:
-    d = DATA / "a6" / "runs" / split / "rewrite"
+    d = DATA / "a6" / "runs" / split / ("rewrite" + os.environ.get("TM_RUN_TAG", ""))  # TM_RUN_TAG: benchmark runs
     d.mkdir(parents=True, exist_ok=True)
     return d
 

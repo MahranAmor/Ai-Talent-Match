@@ -1,0 +1,127 @@
+{
+ "description": "Fresh sealed test for the model benchmark (2026-12-04): 24 synthetic profiles P101-P124 written by Claude before any benchmark result, rendered with the same LaTeX templates (MiKTeX). Scored once, after the benchmark choices are frozen. Files and SHA-256 in data/fresh/MANIFEST.json.",
+ "test": [
+  "P101",
+  "P102",
+  "P103",
+  "P104",
+  "P105",
+  "P106",
+  "P107",
+  "P108",
+  "P109",
+  "P110",
+  "P111",
+  "P112",
+  "P113",
+  "P114",
+  "P115",
+  "P116",
+  "P117",
+  "P118",
+  "P119",
+  "P120",
+  "P121",
+  "P122",
+  "P123",
+  "P124"
+ ],
+ "domains": {
+  "P101": [
+   "ai_ml",
+   "student"
+  ],
+  "P102": [
+   "swe",
+   "junior"
+  ],
+  "P103": [
+   "ds",
+   "student"
+  ],
+  "P104": [
+   "web",
+   "junior"
+  ],
+  "P105": [
+   "dl",
+   "student"
+  ],
+  "P106": [
+   "cv",
+   "student"
+  ],
+  "P107": [
+   "emb",
+   "junior"
+  ],
+  "P108": [
+   "sec",
+   "student"
+  ],
+  "P109": [
+   "tel",
+   "student"
+  ],
+  "P110": [
+   "act",
+   "junior"
+  ],
+  "P111": [
+   "net",
+   "junior"
+  ],
+  "P112": [
+   "de",
+   "student"
+  ],
+  "P113": [
+   "ai_ml",
+   "mid"
+  ],
+  "P114": [
+   "swe",
+   "senior"
+  ],
+  "P115": [
+   "ds",
+   "junior"
+  ],
+  "P116": [
+   "web",
+   "mid"
+  ],
+  "P117": [
+   "dl",
+   "junior"
+  ],
+  "P118": [
+   "cv",
+   "mid"
+  ],
+  "P119": [
+   "emb",
+   "mid"
+  ],
+  "P120": [
+   "sec",
+   "junior"
+  ],
+  "P121": [
+   "tel",
+   "mid"
+  ],
+  "P122": [
+   "act",
+   "senior"
+  ],
+  "P123": [
+   "net",
+   "mid"
+  ],
+  "P124": [
+   "de",
+   "student"
+  ]
+ }
+}
