@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from service import engine
+from service import annotation, engine
 
 TTL = 2 * 3600
 DIST = engine.ROOT / "frontend" / "dist"
@@ -31,6 +31,7 @@ CONTRACTS = ["CDI", "CDD", "STAGE", "ALTERNANCE", "FREELANCE", "AUTRE"]
 # no telemetry: the app is local and private (and FastAPI's OpenTelemetry hooks clash with the installed 1.46 API)
 app = FastAPI(title="TalentMatch AI", version="1.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
               telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False})
+app.include_router(annotation.router)  # human check of the gold labels (Annotation page)
 
 
 # ---------------------------------------------------------------- jobs: one worker, FIFO

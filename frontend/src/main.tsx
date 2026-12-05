@@ -7,6 +7,7 @@ import './index.css'
 import Candidate from './pages/Candidate'
 import Entry from './pages/Entry'
 import Home from './pages/Home'
+import Annotation from './pages/Annotation'
 import Recruiter from './pages/Recruiter'
 
 createRoot(document.getElementById('root')!).render(
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
         {/* the project presentation */}
         <Route element={<Layout />}>
           <Route path="presentation" element={<Home />} />
+          <Route path="annotation" element={<Annotation />} />
         </Route>
         {/* the two dashboards */}
         <Route element={<Dashboard role="candidat" />}>

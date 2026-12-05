@@ -189,6 +189,7 @@ export default function Entry() {
           <div className="flex items-center gap-3">
             <HealthPill className="hidden sm:inline-flex" />
             <Link to="/presentation" className="rounded-xl px-3.5 py-2 text-sm font-semibold text-ink-700 transition hover:bg-white/70">Découvrir le projet</Link>
+            <Link to="/annotation" className="rounded-xl px-3.5 py-2 text-sm font-semibold text-ink-700 transition hover:bg-white/70">Contrôle humain</Link>
           </div>
         </header>
 
