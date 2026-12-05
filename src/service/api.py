@@ -76,7 +76,8 @@ class Jobs:
             j["status"], j["started"] = "running", time.time()
             log = lambda m: j["log"].append({"t": round(time.time() - j["started"], 1), "msg": str(m)})  # noqa: E731
             try:
-                j["result"] = fn(log)
+                with engine.LOAD:
+                    j["result"] = fn(log)
                 j["status"] = "done"
             except Exception as ex:  # noqa: BLE001 - the message is shown to the user
                 j["status"], j["error"] = "error", str(ex) or type(ex).__name__
@@ -86,7 +87,12 @@ class Jobs:
 
 JOBS = Jobs()
 # warm the offer corpus and skill dictionary (~1 min cold) so the first page load is not the one that waits
-threading.Thread(target=lambda: (engine.corpus(), engine.applicants(), engine.gpu_status()), daemon=True).start()
+def _warm():
+    with engine.LOAD:
+        engine.corpus(), engine.applicants(), engine.gpu_status()
+
+
+threading.Thread(target=_warm, daemon=True).start()
 PROFILES: dict[str, dict] = {}
 RANKINGS: dict[str, list[dict]] = {}
 CUSTOM_OFFERS: dict[str, Any] = {}
@@ -329,6 +335,7 @@ class BriefIn(BaseModel):
     seniority: Optional[str] = "Entry level"
     skills: list[str] = Field(default_factory=list, max_length=5)
     company: str = ""
+    description: str = Field("", max_length=6000)
 
 
 @app.post("/api/offers/draft", status_code=202)
@@ -339,7 +346,8 @@ def draft(b: BriefIn):
         raise HTTPException(503, "Ollama ne répond pas : lancez `ollama serve`")
     brief = {"offer_id": "demo-offer", "language": b.language, "title": title_core(b.title), "contract": b.contract,
              "city": b.city or None, "remote": b.remote, "seniority": SENIORITY[b.language].get(b.seniority or ""),
-             "skills": [{"text": s.strip(), "keys": [_key(s.strip())]} for s in b.skills if s.strip()]}
+             "skills": [{"text": s.strip(), "keys": [_key(s.strip())]} for s in b.skills if s.strip()],
+             "description": b.description.strip()}
 
     def run(log):
         rec = engine.draft_offer(brief, log=log)

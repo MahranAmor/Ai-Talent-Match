@@ -82,11 +82,31 @@ def brief_text(b: dict) -> str:
         rows.append(("Niveau" if fr else "Level", b["seniority"]))
     if b["skills"]:
         rows.append(("Compétences" if fr else "Skills", ", ".join(s["text"] for s in b["skills"])))
-    return "\n".join(f"{k} : {v}" if fr else f"{k}: {v}" for k, v in rows)
+    out = "\n".join(f"{k} : {v}" if fr else f"{k}: {v}" for k, v in rows)
+    if (b.get("description") or "").strip():
+        out += ("\n\nDescription du poste (écrite par le recruteur) :\n" if fr
+                else "\n\nJob description (written by the recruiter):\n") + b["description"].strip()
+    return out
+
+
+# added to the instructions only when the recruiter wrote a description, so the brief-only prompt
+# (the one scored on the A6 test) is unchanged
+DESC_RULE = {
+    "fr": ("- Le brief contient une description écrite par le recruteur : reprends-en tous les faits (missions, "
+           "exigences, outils, diplômes, avantages, rémunération, durée), ils font partie du brief. N'en ajoute "
+           "aucun autre. Tu peux dépasser 6 missions ou attentes si la description en donne plus, et mets dans "
+           "« conditions » les avantages et la rémunération qu'elle cite.\n"),
+    "en": ("- The brief contains a description written by the recruiter: keep every fact from it (missions, "
+           "requirements, tools, degrees, benefits, pay, duration); they are part of the brief. Add no other. "
+           "You may go beyond 6 missions or requirements if the description gives more, and put the benefits "
+           "and pay it mentions in « conditions ».\n"),
+}
 
 
 def draft(b: dict, seed: int = 42) -> dict:
     q = PROMPT.read_text(encoding="utf-8").format(brief=brief_text(b), lang_name=LANG[b["language"]])
+    if (b.get("description") or "").strip():
+        q = q.replace("</consignes>", DESC_RULE["fr"] + "</consignes>")
     try:
         d = json.loads(chat(q, schema=SCHEMA, seed=seed))
         d = {k: d.get(k, "" if k == "accroche" else []) for k in SCHEMA["required"]}

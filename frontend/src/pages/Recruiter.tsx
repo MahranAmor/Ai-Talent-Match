@@ -68,7 +68,7 @@ function RewriteView({ items, summary, finalText, label }: { items: RewriteItem[
 
 function Writer({ onUse }: { onUse: (id: string, title: string) => void }) {
   const [mode, setMode] = useState<'brief' | 'rewrite'>('brief')
-  const [b, setB] = useState({ title: 'Data Engineer', language: 'fr', contract: 'CDI', city: 'Tunis', remote: 'hybride', seniority: 'Entry level', skills: 'Python, SQL, Apache Airflow, Spark, Docker', company: 'Votre entreprise' })
+  const [b, setB] = useState({ title: 'Data Engineer', language: 'fr', contract: 'CDI', city: 'Tunis', remote: 'hybride', seniority: 'Entry level', skills: 'Python, SQL, Apache Airflow, Spark, Docker', company: 'Votre entreprise', description: '' })
   const set = (k: string) => (e: { target: { value: string } }) => setB({ ...b, [k]: e.target.value })
   const draft = useJob<DraftResult>()
   const [d, setD] = useState<DraftResult | null>(null)
@@ -109,6 +109,10 @@ function Writer({ onUse }: { onUse: (id: string, title: string) => void }) {
             <Field label="Compétences clés" hint="5 au plus, séparées par des virgules"><input className={inputCls} value={b.skills} onChange={set('skills')} /></Field>
             <Field label="Entreprise" hint="affichage seulement"><input className={inputCls} value={b.company} onChange={set('company')} /></Field>
           </div>
+          <Field label="Description du poste (facultatif)" hint="missions, profil, outils, avantages, salaire… A6 reprend ces faits et n'en invente pas d'autres">
+            <textarea className={`${inputCls} min-h-[180px] resize-y`} maxLength={6000} value={b.description} onChange={set('description')}
+              placeholder="Écrivez ici l'offre complète ou vos notes : A6 la met en forme (accroche, missions, profil, conditions) puis la rend inclusive." />
+          </Field>
           <div className="flex justify-end"><Button onClick={runDraft} loading={draft.busy} icon={<PenLine className="h-4 w-4" />}>Rédiger l'offre</Button></div>
           {draft.busy && <JobProgress job={draft.job} title="A6 rédige puis réécrit l'offre" expected="environ 1 min" />}
           {draft.error && <Notice tone="bad">{draft.error}</Notice>}

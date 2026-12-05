@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+import threading
 from functools import lru_cache
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +34,10 @@ CORPUS = DATA / "offers" / "corpus_2026-12-02.jsonl"
 EVAL = DATA / "offers" / "eval"
 SEEDS = [42, 43, 44]
 RAG_LINES = 24
+# transformers' from_pretrained sets process-wide state while it builds a model, so two models loading
+# at once in two threads break each other ("Cannot copy out of meta tensor"). The start-up warm-up and
+# the GPU job worker both hold this lock while they run.
+LOAD = threading.RLock()
 
 
 # ---------------------------------------------------------------- GPU sharing
@@ -93,8 +98,13 @@ class Corpus:
     skills: object
 
 
-@lru_cache(maxsize=1)
 def corpus() -> Corpus:
+    with LOAD:
+        return _corpus()
+
+
+@lru_cache(maxsize=1)
+def _corpus() -> Corpus:
     from offres.importer import load_corpus
     from offres.dense import DenseIndex
     from offres.preselect import Preselector
