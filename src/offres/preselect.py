@@ -1,5 +1,7 @@
-"""A2's default pre-selection, chosen from the A2 evaluation (reports/a2.md): BM25 over whole offers,
-restricted by the filters, then the level rerank. 0.01 s per query, no GPU."""
+"""A2 pre-selection. Without a dense index: BM25 over whole offers, restricted by the filters, then the level
+rerank (the A2 default of reports/a2.md, kept by the A3/A4 build scripts so their frozen data reproduce).
+With a dense index (offres.dense, used by the application since the model benchmark, reports/bench_fresh.md):
+RRF of BM25 and dense e5-esco over the top 150 of each, then the level rerank."""
 from __future__ import annotations
 
 from .bm25 import Bm25Index
@@ -16,13 +18,17 @@ def passes(o: JobOffer, f: SearchFilters | None) -> bool:
 
 
 class Preselector:
-    def __init__(self, offers: list[JobOffer]):
+    def __init__(self, offers: list[JobOffer], dense=None):
         self.offers = {o.offer_id: o for o in offers}
         self.bm25 = Bm25Index(offers)
+        self.dense = dense
         self.levels = {oid: offer_level(o) for oid, o in self.offers.items()}
 
     def __call__(self, query: str, filters: SearchFilters | None, months: int | None, student: bool,
                  k: int = 50) -> list[tuple[str, float]]:
         allowed = {oid for oid, o in self.offers.items() if passes(o, filters)}
         hits = self.bm25.search(query, 150, allowed)
+        if self.dense is not None:
+            from .dense import rrf
+            hits = rrf(hits, self.dense.search(query, 150, allowed))[:150]
         return rerank(hits, self.levels, candidate_level(months, student), k=k)

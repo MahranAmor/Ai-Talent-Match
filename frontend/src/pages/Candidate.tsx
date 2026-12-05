@@ -213,7 +213,7 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
   return (
     <Card>
       <SectionTitle n="02" title="Les offres qui vous correspondent"
-        lead="A2 pré-sélectionne parmi 600 offres (BM25 + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)." />
+        lead="A2 pré-sélectionne parmi 600 offres (BM25 + e5-esco + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)." />
       <div className="grid items-start gap-5 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[auto_auto_auto_1fr]">
         <Field label="Pays"><MultiChips options={COUNTRIES} value={countries} onChange={setCountries} /></Field>
         <Field label="Contrat"><div className="max-w-xs"><MultiChips options={CONTRACTS} value={contracts} onChange={setContracts} /></div></Field>

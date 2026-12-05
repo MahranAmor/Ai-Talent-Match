@@ -49,7 +49,7 @@ function ProductCard() {
 
 const CANDIDATE = [
   { n: '01', t: 'Profil', d: "Le CV (PDF ou DOCX) devient un profil codé ESCO ; chaque valeur garde sa position dans le texte.", a: 'A1 · Profileur', i: FileSearch },
-  { n: '02', t: 'Offres', d: 'Pré-sélection BM25 + niveau sur 600 offres réelles de Tunisie et de France, avec vos filtres.', a: 'A2 · Recherche', i: Sparkles },
+  { n: '02', t: 'Offres', d: 'Pré-sélection BM25 + e5-esco + niveau sur 600 offres réelles de Tunisie et de France, avec vos filtres.', a: 'A2 · Recherche', i: Sparkles },
   { n: '03', t: 'Adéquation', d: 'Score LightGBM sur 14 signaux, compétences trouvées et manquantes, écart de niveau.', a: 'A3 · Scoring', i: BadgeCheck },
   { n: '04', t: 'Candidature', d: 'Résumé, puces et lettre ; chaque phrase cite le CV et passe un vérificateur NLI.', a: 'A4 · Rédaction', i: FileText },
 ]

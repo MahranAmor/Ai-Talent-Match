@@ -1,7 +1,7 @@
 """Service layer of TalentMatch (FastAPI and Streamlit front ends): each agent called as it was evaluated, nothing re-tuned.
 
-A1 profile (profileur) · A2 pre-selection = BM25 + level rerank, the default recommended by
-reports/a2.md · A3/A7 score = frozen LightGBM (3 seeds) on BGE-M3, BM25, reranker, skill and level
+A1 profile (profileur) · A2 pre-selection = RRF of BM25 and dense e5-esco + level rerank, chosen by the
+model benchmark (reports/bench_choices.md, confirmed on the fresh test, reports/bench_fresh.md) · A3/A7 score = frozen LightGBM (3 seeds) on BGE-M3, BM25, reranker, skill and level
 features · A4 application = rag_schema + NLI verifier + one rewrite · A6 offer writer · A8
 counterfactual perturbation and blind mask.
 
@@ -96,11 +96,13 @@ class Corpus:
 @lru_cache(maxsize=1)
 def corpus() -> Corpus:
     from offres.importer import load_corpus
+    from offres.dense import DenseIndex
     from offres.preselect import Preselector
     from profileur.entities import SkillDictionary
     offers = load_corpus(CORPUS)
     return Corpus(offers, {o.offer_id: o for o in offers}, {o.offer_id: i for i, o in enumerate(offers)},
-                  Preselector(offers), SkillDictionary.load(DATA / "models" / "skills.json"))
+                  Preselector(offers, DenseIndex(offers, DATA / "models" / "e5_esco", cache=CORPUS, device="cpu")),
+                  SkillDictionary.load(DATA / "models" / "skills.json"))
 
 
 @lru_cache(maxsize=1)
