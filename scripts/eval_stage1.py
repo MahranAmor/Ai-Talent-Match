@@ -26,8 +26,16 @@ DATA = ROOT / "data"
 RUNS = DATA / "runs"
 REPORT = ROOT / "reports" / "stage1.md"
 
-sys.path.insert(0, str(DATA / "varied" / "scripts"))
-from styles import label as varied_label  # noqa: E402  (section wording of each varied template)
+
+
+def varied_label(style, section, lang):
+    """Section wording of each varied template. styles.py lives in data/ (not in git), so it is imported
+    only here: the app imports this module through A3 and must start on a clone without data/varied."""
+    if str(DATA / "varied" / "scripts") not in sys.path:
+        sys.path.insert(0, str(DATA / "varied" / "scripts"))
+    from styles import label
+    return label(style, section, lang)
+
 
 SYNTHETIC_TITLES = {
     "en": {"summary": "Summary", "education": "Education", "experience": "Professional Experience",

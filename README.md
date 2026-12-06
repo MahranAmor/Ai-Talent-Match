@@ -28,7 +28,7 @@ met; the reports say so and explain why.
 | **A2 Offers** | Profile + filters → 50 offers out of 600 | **RRF of BM25 and dense e5-esco, then level rerank** | First evaluation: BM25, BGE-M3 dense, hybrid, LangGraph agent, each ± level rerank. Model benchmark: 3 encoders (BGE-M3, e5-base, e5-esco), dense alone or fused with BM25, ± level (14 runs) | BM25 + level rerank first (+10.9 % NDCG@10 on test, target +15 %), then RRF BM25 + e5-esco + level | Fresh sealed test (24 new profiles): NDCG@10 0.451 → **0.501 (+11.0 %, CI +3.2 to +23.5 %)**, Recall@50 0.715 → 0.818 | `reports/a2.md`, `reports/bench_a2.md`, `reports/bench_fresh.md` |
 | **A3 Fit** | Score a (profile, offer) pair and explain it | LightGBM lambdarank over 14 features: BGE-M3 cosines, sparse, BM25, cross-encoder, skill coverage, level | First evaluation: cosine, BM25, cross-encoder, feature ablations. Model benchmark: 7 learners (LightGBM settings, pointwise LightGBM, HistGB, random forest, ridge, logistic, pairwise logistic) | LightGBM lambdarank (none of the alternatives is significantly better) | NDCG@10 0.844 vs 0.822 for cosine (+2.7 %, target +20 %) | `reports/a3.md`, `reports/bench_a3.md` |
 | **A4 Application** | Profile + offer → summary, bullets, cover letter | RAG over CV blocks, JSON with sources (Qwen 2.5 7B), NLI verifier (mDeBERTa XNLI + qualifier rule), one rewrite, then removal | Generation: 4 conditions (whole CV, A1 digest, RAG free text, RAG + schema). Verifier: NLI, NLI + rule, BGE-M3 cosine, bge-reranker, 3 LLM judges. Generator: Qwen 2.5 7B, Llama 3.1 8B, Llama 3.2 3B (blind grading) | RAG + schema + NLI + rule, with Qwen 2.5 | Unsupported sentences 34.2 % (baseline) → **8.5 %** (target ≤ 2 %) | `reports/a4.md`, `reports/bench_verifier.md`, `reports/bench_choices.md` |
-| **A6 Offer writer** | Brief → offer; rewrite of agentic (masculine-coded) wording | Lexicon of gender-coded terms, LLM rewrite of flagged sentences, NLI meaning check, skill-recall guard | LLM: Qwen 2.5 7B vs Llama 3.1 8B vs Llama 3.2 3B, on rewrite and drafting | Qwen 2.5 (56 % of rewrites accepted vs 24 %; 98 % of brief facts vs 60–63 %) | Agentic density −47 % (target −50 %), skill recall 100 % | `reports/a6.md`, `reports/bench_choices.md` |
+| **A6 Offer writer** | Brief (with an optional free-text description) → offer; rewrite of agentic (masculine-coded) wording | Lexicon of gender-coded terms, LLM rewrite of flagged sentences, NLI meaning check, skill-recall guard | LLM: Qwen 2.5 7B vs Llama 3.1 8B vs Llama 3.2 3B, on rewrite and drafting | Qwen 2.5 (56 % of rewrites accepted vs 24 %; 98 % of brief facts vs 60–63 %) | Agentic density −47 % (target −50 %), skill recall 100 % | `reports/a6.md`, `reports/bench_choices.md` |
 | **A7 Screening** | Rank the applicants to an offer, with explanations and verified summaries | The A3 engine, A4-style verified summaries | A7 vs dense cosine, BM25, cross-encoder, required-skill coverage | A3 LightGBM (frozen) | Spearman ρ 0.33 (target ≥ 0.6), above cosine (0.27, not significant) | `reports/a7.md` |
 | **A8 Fairness** | Counterfactual bias audit of the A7 chain | 180 perturbed CVs (first names, career gaps), exposure and four-fifths ratios | Mitigations: blind masking vs exposure re-ranking, with their NDCG cost | Masking | Career-gap score gap −99 % (target −50 %); no first-name bias found | `reports/a8.md` |
 
@@ -65,7 +65,12 @@ How it works:
 
 The entry page lets you choose a space:
 - **Candidat:** A1 profile → A2 offers → A3 fit → A4 verified application.
-- **Recruteur:** A6 inclusive offer → A7 explained ranking.
+- **Recruteur:** A6 inclusive offer → A7 explained ranking. A6 drafts from a short brief (title,
+  contract, city, work mode, level, up to 5 skills). The recruiter can also write the whole offer, or
+  notes, in the optional **Description** field (up to 6000 characters): A6 keeps every fact from it
+  (missions, requirements, tools, pay, benefits), adds none, lays it out as hook, missions, profile and
+  conditions, then rewrites the gender-coded sentences. With the field empty the prompt is the one scored
+  on the A6 test; with a description, the result has not been benchmarked.
 - **Équité:** A8 live counterfactual test and audit results.
 
 Design and trade-offs are in `docs/architecture-app.md`.
@@ -104,6 +109,14 @@ Local models:
 - **Hugging Face:** BGE-M3, bge-reranker-v2-m3 and mDeBERTa-v3 XNLI.
 - **Project models:** the trained models (CRF, NER `ner_mdeberta`, ESCO encoder `e5_esco`, A3 LightGBM)
   and the ESCO files live in `data/`, which is not in git. Their hashes are in `reports/frozen_models.md`.
+
+**On another PC.** A clone has the code but not `data/`. On the PC that has it,
+`scripts/pack_runtime.py` writes the run-time files into zips of under 1.9 GB (about 3 GB in all):
+the project models, ESCO, the public offers and the synthetic demo CVs, with no real CV. On the new
+PC, unzip every part at the root of the clone, then run `scripts/fetch_public_models.py`, which
+downloads the three public models (BGE-M3, bge-reranker-v2-m3, mDeBERTa XNLI; about 5 GB) at the
+pinned revisions. `--full` makes one zip that also holds those models. The steps are in
+`LISEZMOI_PACK.txt` inside each zip.
 
 ## Profile a CV from the command line (A1)
 
