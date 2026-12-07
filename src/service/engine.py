@@ -285,7 +285,6 @@ def application(p, offer, cv_lang: str, log=lambda m: None):
     from a4_build import offer_text
     from candidature.generate import generate, render
     from candidature.passages import cv_passages, offer_passages, profile_digest, select_blocks
-    from candidature.verify import Verifier, rewrite
     from offres.features import skill_gaps
     from offres.sections import split_sections
     lang = offer.language if offer.language in ("fr", "en") else cv_lang
@@ -307,23 +306,7 @@ def application(p, offer, cv_lang: str, log=lambda m: None):
     app = generate(job, "rag_schema")
     log("Vérification de chaque phrase contre le CV (NLI mDeBERTa)")
     gpu("torch")
-    v = Verifier(enc=bge())
-    v.check(app.units, cvp, ofp)
-    flagged = [u for u in app.units if not u.supported]
-    if flagged:
-        log(f"{len(flagged)} phrase(s) non étayée(s) : une réécriture depuis les preuves")
-        gpu("llm")
-        for u in flagged:
-            new = rewrite(u, cvp, lang)
-            u.rewritten_from, u.texte = u.texte, new
-            u.removed = not new
-        gpu("torch")
-        v = Verifier(enc=bge())
-        redo = [u for u in flagged if not u.removed]
-        v.check(redo, cvp, ofp)
-        for u in redo:
-            u.removed = not u.supported
-    del v
+    verify_units(app.units, cvp, ofp, lang, log)
     name = p.nom.valeur if p.nom else ""
     return app, render(app, name), cvp
 
@@ -373,12 +356,34 @@ def make_offer(title: str, company: str, text: str, lang: str, contract: str, ci
 
 # ---------------------------------------------------------------- A7 summaries
 
+def verify_units(units, cvp, ofp, lang, log=lambda m: None) -> None:
+    """NLI check, one rewrite from the evidence for each unsupported sentence, re-check; sets u.removed."""
+    from candidature.verify import Verifier, rewrite
+    gpu("torch")
+    v = Verifier(enc=bge())
+    v.check(units, cvp, ofp)
+    flagged = [u for u in units if not u.supported]
+    if flagged:
+        log(f"{len(flagged)} phrase(s) non étayée(s) : une réécriture depuis les preuves")
+        gpu("llm")
+        for u in flagged:
+            new = rewrite(u, cvp, lang)
+            u.rewritten_from, u.texte = u.texte, new
+            u.removed = not new
+        gpu("torch")
+        v = Verifier(enc=bge())
+        redo = [u for u in flagged if not u.removed]
+        v.check(redo, cvp, ofp)
+        for u in redo:
+            u.removed = not u.supported
+    del v
+
+
 def summary(p, offer, log=lambda m: None) -> tuple[str, list]:
     """2-3 verified sentences on an applicant for an offer; the name line never reaches the model."""
     from candidature.generate import LANG, chat, passages_block
     from candidature.passages import cv_passages, select_blocks
     from candidature.schema import Passage, Sentence, Unit
-    from candidature.verify import Verifier
     from offres.sections import split_sections
     tmpl = (ROOT / "prompts" / "a7" / "summary.txt").read_text(encoding="utf-8")
     schema = {"type": "object", "required": ["phrases"],
@@ -399,10 +404,7 @@ def summary(p, offer, log=lambda m: None) -> tuple[str, list]:
                  for s in json.loads(raw)["phrases"] if s.get("texte", "").strip()]
     except Exception:
         units = []
-    gpu("torch")
-    v = Verifier(enc=bge())
-    v.check(units, cvp, [])
-    del v
+    verify_units(units, cvp, [], lang, log)
     return " ".join(u.texte for u in units if u.supported), units
 
 
