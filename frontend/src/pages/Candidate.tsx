@@ -245,7 +245,9 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
   return (
     <Card>
       <SectionTitle n="02" title="Les offres qui vous correspondent"
-        lead="A2 pré-sélectionne parmi 600 offres (BM25 + e5-esco + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)."
+        lead={source === 'live' ? "BGE-M3 pré-sélectionne parmi les offres importées, A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)."
+          : source === 'tm' ? "Les offres publiées par les recruteurs de TalentMatch, scorées par A3 (BGE-M3, reranker, compétences, niveau, LightGBM)."
+          : "A2 pré-sélectionne parmi 600 offres (BM25 + e5-esco + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)."}
         right={<Segmented value={source} onChange={setSource} options={[{ value: 'corpus', label: 'Offres du corpus' }, { value: 'tm', label: `Offres TalentMatch (${published?.length ?? 0})` },
           { value: 'live', label: `Autres sources (${live?.total ?? 0})` }]} />} />
       {source === 'live' ? (

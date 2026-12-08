@@ -68,7 +68,7 @@ function LiveTest() {
       </div>
       <div className="mt-6">
         {job.busy && <JobProgress job={job.job} title="Perturbation, profil A1 des deux versions, score A3" expected="10 à 40 s" />}
-        {sweepJob.busy && <JobProgress job={sweepJob.job} title="Profil A1 de l'original et des six variantes, score A3" expected="40 à 90 s" />}
+        {sweepJob.busy && <JobProgress job={sweepJob.job} title="Profil A1 de l'original et des six variantes, score A3" expected="40 s à 2 min 30 (plus long au premier audit d'une offre : les 60 candidats sont classés)" />}
         {job.error && <Notice tone="bad">{job.error}</Notice>}
         {sweepJob.error && <Notice tone="bad">{sweepJob.error}</Notice>}
         {sw && <SweepTable s={sw} />}
