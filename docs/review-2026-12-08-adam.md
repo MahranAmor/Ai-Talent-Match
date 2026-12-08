@@ -36,13 +36,22 @@ For QP034 on the KPMG offer, Qwen wrote one long sentence packing three facts. N
 
 ## Smaller issues, not fixed yet
 
+> **Status 2026-12-08:** all five addressed on dev data, numbers in `docs/review-2026-12-08-followup.md`.
+
 1. Summaries come out as 1 sentence; the prompt asks for 2 to 3.
+   *Status: done. 2-3 sentences kept in 14 of 16 dev summaries (was 7).*
 2. One summary says "le candidat", which the prompt forbids.
+   *Status: done. Pronoun subjects removed by rule; 0 of 16 dev summaries (was 1).*
 3. On the drafted offer, the agentic rewrite changed nothing (agentic score 0.33 before and after).
+   *Status: done. Reproduced: « travailler de manière autonome » is both an agentic term and an ESCO skill, so every rewrite was refused. 3 of 4 flagged dev drafts now rewritten; this exact case is still refused by the meaning check, and the recruiter can keep it with « Accepter quand même ».*
 4. The bias audit gives delta 0 on every variant for the top applicant; worth trying on mid-ranked applicants, where a gap would show.
+   *Status: done. 10 dev CVs × 4 offers, ranks 1-59: names never move the score; leave lines still moved 2 CVs, fixed in A1 (10 of 10 now unaffected). The audit page runs the six variants on any applicant at once.*
 5. Candidate side, from an earlier test on a real CV: the letter Summary section is empty (likely the same cause as the A7 bug), the letter is generic, and some ESCO job codes are wrong.
+   *Status: done. Summary never empty (factual fallback); letters name the offer (2 → 6 sentences on 6 real dev letters); wrong codes were skills (LLMs, Transformers…), now left out of ESCO by a reviewed list.*
 
 ## Recommendation: login and roles
+
+> **Status 2026-12-08:** done (candidate, recruiter, admin; scrypt; signed session cookie; ownership checks).
 
 Today the API has no authentication: anyone on the network can upload CVs, read rankings or run the audit. Keep it small and stdlib first:
 
@@ -58,6 +67,8 @@ Today the API has no authentication: anyone on the network can upload CVs, read 
 The two existing spaces (candidate, recruiter) already map onto these roles, so the front end mostly needs a login page and a logout button.
 
 ## Recommendation: database and data management
+
+> **Status 2026-12-08:** done (SQLite, apply flow, consent, 180-day retention, « Mes données », blind mode).
 
 `PROFILES`, `RANKINGS`, `CUSTOM_OFFERS` and the job queue are Python dicts in `api.py`: a restart loses everything, and the recruiter only sees the 60 demo applicants, never real ones. One SQLite file (stdlib `sqlite3`) is enough for a student project; move to Postgres only if it is deployed for many users.
 
@@ -83,9 +94,9 @@ CVs are personal data (GDPR, Tunisian law 2004-63):
 
 ## Proposed next steps
 
-1. Review the change on branch `adam`; merge if fine.
-2. Same test campaign on the candidate side (profile, search, score, letter) with several real CVs.
-3. Prompt fixes for the small issues above.
-4. SQLite database and the apply flow (candidate to offer to recruiter).
-5. Login with roles on top of it.
-6. Optional: more offer sources (France Travail API, Apify LinkedIn jobs, company PFE books) in a live index, kept apart from the frozen evaluation corpus.
+1. Review the change on branch `adam`; merge if fine. *Status: merged.*
+2. Same test campaign on the candidate side (profile, search, score, letter) with several real CVs. *Status: done on the 5 real dev CVs (`scripts/real_dev_check.py`).*
+3. Prompt fixes for the small issues above. *Status: done.*
+4. SQLite database and the apply flow (candidate to offer to recruiter). *Status: done.*
+5. Login with roles on top of it. *Status: done.*
+6. Optional: more offer sources (France Travail API, Apify LinkedIn jobs, company PFE books) in a live index, kept apart from the frozen evaluation corpus. *Status: done (`src/service/sources.py`, « Autres sources »); France Travail needs the project's API keys and was not called yet.*
