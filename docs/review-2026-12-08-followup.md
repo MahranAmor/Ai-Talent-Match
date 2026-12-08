@@ -34,6 +34,20 @@ the texts are personal data and stay in `data/` (gitignored).
 The model is not deterministic across runs and 6 letters is a small sample: this shows the direction,
 not a measured rate.
 
+## Found in the browser check: masculine-only wording in French drafts
+
+The draft prompt asks for text that addresses every gender, but a drafted test offer still read
+« vous êtes prêt à apprendre ». `src/redacteur/genre.py` now adds the inclusive ending to the
+adjectives chained right after « vous êtes / vous serez » (« prêt·e », « curieux·se, organisé·e »),
+and leaves a word alone when the feminine is already given (« prêt(e) », « rigoureux et rigoureuse »).
+It runs on French drafts only, not on offers the recruiter pastes. On 9 dev drafts (3 invented French
+briefs × 3 seeds, `scripts/a6_genre_dev.py`) it changed 1 word, which was correct, and made no false
+change. It missed 1 case, a noun phrase (« un excellent communicant »): noun phrases are left alone
+on purpose, because adding the ending there would also change « un atout ».
+
+The A6 counter now says how many proposals the recruiter kept with **Accepter quand même**, instead of
+presenting them as checked.
+
 ## Not done
 
 - France Travail was not called: it needs a free application on francetravail.io, which only the

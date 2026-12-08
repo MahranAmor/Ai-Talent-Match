@@ -13,6 +13,7 @@ from pathlib import Path
 from candidature.generate import LANG, chat
 from profileur.entities import _key
 
+from .genre import inclusive
 from .lexicon import fold
 
 PROMPT = Path(__file__).resolve().parents[2] / "prompts" / "a6" / "draft.txt"
@@ -112,6 +113,9 @@ def draft(b: dict, seed: int = 42) -> dict:
         d = {k: d.get(k, "" if k == "accroche" else []) for k in SCHEMA["required"]}
     except Exception:
         d = {"accroche": "", "missions": [], "profil": [], "conditions": []}
+    if b["language"] == "fr":        # the prompt asks for every gender; add the endings the model forgot
+        d["accroche"] = inclusive(d["accroche"])[0]
+        d = {**d, **{k: [inclusive(x)[0] for x in d[k]] for k in ("missions", "profil", "conditions")}}
     return d
 
 

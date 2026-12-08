@@ -81,3 +81,17 @@ def test_same_language():
                              "Participer activement à la formation des exigences pour l'équipe")
     assert same_language("Lead the team and the project", "Support the team and the project")
     assert same_language("THE CHALLENGE", "LE DÉFI")        # too short to judge
+
+
+def test_inclusive_endings_after_vous_etes():
+    from redacteur.genre import inclusive
+    assert inclusive("Vous êtes prêt à apprendre.") == ("Vous êtes prêt·e à apprendre.", 1)
+    assert inclusive("Vous êtes curieux, organisé et motivé par la donnée.")[0] == \
+        "Vous êtes curieux·se, organisé·e et motivé·e par la donnée."
+    assert inclusive("Vous serez amené à présenter.")[0] == "Vous serez amené·e à présenter."
+    assert inclusive("Vous êtes motivé·e et créatif.")[0] == "Vous êtes motivé·e et créatif·ve."
+    # already inclusive, or not an adjective addressed to the reader: unchanged
+    for t in ["Vous êtes rigoureux et rigoureuse.", "Vous êtes prêt(e) à vous engager.",
+              "Vous êtes titulaire d'un master.", "Vous êtes une personne dotée de qualités.",
+              "Vous êtes à l'aise avec Python.", "Un esprit curieux est apprécié."]:
+        assert inclusive(t) == (t, 0)
