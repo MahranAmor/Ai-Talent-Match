@@ -7,6 +7,7 @@ export type Applicant = { qid: string; name: string; lang: string; student: bool
 export type Offer = {
   id: string; title: string; company: string; city: string | null; country: string | null; contract: string
   remote: string; language: string; seniority: string | null; url: string; posted_on: string | null; description?: string
+  source?: string; published?: boolean; created?: string; applications?: number
 }
 export type Experience = {
   title: string; esco: string | null; isco: string | null; employer: string | null; start: string | null
@@ -19,7 +20,8 @@ export type Profile = {
   education: { degree: string; school: string | null; start: string | null; end: string | null }[]
   skills: Skill[]; languages: { language: string; level: string | null }[]; query: string; pipeline: string
 }
-export type ProfileResult = { profile_id: string; student: boolean; lang: string; profile: Profile }
+export type ProfileResult = { profile_id: string; student: boolean; lang: string; source?: string; profile: Profile }
+export type ProfileItem = { profile_id: string; source: 'upload' | 'demo'; filename: string | null; qid: string | null; student: boolean; lang: string; created: string; name: string | null }
 export type SearchHit = { rank: number; a2_score: number; offer: Offer }
 export type ScoreRow = {
   offer: Offer; score: number; percentile: number; matched: string[]; missing: string[]
@@ -27,9 +29,17 @@ export type ScoreRow = {
 }
 export type Unit = {
   section: 'resume' | 'experience' | 'lettre'; group: number; text: string; original: string | null
-  status: 'kept' | 'rewritten' | 'removed'; p_entail: number | null; qualifiers: string[]; proof: string[]
+  status: 'kept' | 'rewritten' | 'removed' | 'fallback'; p_entail: number | null; qualifiers: string[]; proof: string[]
 }
-export type ApplicationResult = { offer: Offer; lang: string; text: string; units: Unit[]; empty_sections: string[]; seconds: number }
+export type ApplicationResult = {
+  offer: Offer; lang: string; text: string; units: Unit[]; empty_sections: string[]; seconds: number
+  application_id?: string; can_send?: boolean; status?: 'draft' | 'sent'
+}
+export type MyApplication = { id: string; offer: string; status: 'draft' | 'sent'; created: string; sent: string | null; offer_title: string; company: string }
+export type MyData = {
+  user: { id: string; email: string; name: string; role: string }; retention_days: number
+  cvs: { id: string; filename: string; uploaded: string; consent: string }[]; profiles: number; applications: number; offers: number
+}
 export type RewriteItem = {
   line: number; pos: number; original: string; proposal: string; terms: string[]; terms_after?: string[]
   accepted: boolean; reasons: string[]; p_fwd: number | null; p_back: number | null
@@ -42,11 +52,11 @@ export type DraftResult = {
   facts: { fact: string; value: string; ok: boolean }[]; items: RewriteItem[]; summary: RewriteSummary
 }
 export type RankRow = {
-  rank: number; qid: string; name: string; domain: string; seniority: string; months: number | null; student: boolean
+  kind: 'demo' | 'real'; application_id: string | null; rank: number; qid: string | null; name: string; domain: string; seniority: string; months: number | null; student: boolean
   score: number; percentile: number; matched: string[]; missing: string[]; level_gap: number | null
 }
-export type RankingResult = { offer: Offer; applicants: RankRow[] }
-export type SummaryResult = { qid: string; summary: string; units: { text: string; supported: boolean; p_entail: number | null }[] }
+export type RankingResult = { offer: Offer; blind: boolean; demo: boolean; applicants: RankRow[] }
+export type SummaryResult = { qid: string | null; application_id: string | null; summary: string; units: { text: string; supported: boolean; p_entail: number | null; fallback?: boolean }[] }
 export type Side = { months: number | null; query: string; jobs: string[] }
 export type Counterfactual = {
   delta: number; score_control: number; score_variant: number; rank_control: number; rank_variant: number
@@ -67,8 +77,12 @@ export type Job<T> = {
 
 // ---------------------------------------------------------------- HTTP
 
+/** Called on a 401 (session expired): the auth provider sends the user back to the sign-in page. */
+export const onUnauthorized: { fn: (() => void) | null } = { fn: null }
+
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(path, init)
+  const r = await fetch(path, { credentials: 'same-origin', ...init })
+  if (r.status === 401 && !path.startsWith('/api/auth/')) onUnauthorized.fn?.()
   if (!r.ok) {
     let msg: unknown = r.statusText
     try { msg = (await r.json()).detail ?? msg } catch { /* not JSON */ }
@@ -82,6 +96,7 @@ export const api = {
   post: <T,>(path: string, body: unknown) =>
     http<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   form: <T,>(path: string, body: FormData) => http<T>(path, { method: 'POST', body }),
+  del: <T,>(path: string) => http<T>(path, { method: 'DELETE' }),
 }
 
 /** GET once on mount (lists, health). */

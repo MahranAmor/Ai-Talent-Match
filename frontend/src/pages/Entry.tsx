@@ -2,6 +2,7 @@ import { ArrowRight, BriefcaseBusiness, Check, Lock, Scale, Sparkles, UserRound 
 import type { MouseEvent as RMouseEvent, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth'
 import { HealthPill, Logo } from '../components/Layout'
 import { cx } from '../components/ui'
 
@@ -155,6 +156,7 @@ function RoleCard({ role, title, lead, features, cta, icon, accent, last, chosen
 
 export default function Entry() {
   const nav = useNavigate()
+  const { user } = useAuth()
   const [chosen, setChosen] = useState<Role | null>(null)
   const last = (typeof localStorage !== 'undefined' ? localStorage.getItem(ROLE_KEY) : null) as Role | null
 
@@ -162,7 +164,9 @@ export default function Entry() {
     if (chosen) return
     localStorage.setItem(ROLE_KEY, r)
     setChosen(r)
-    setTimeout(() => nav(HOME[r]), reduced() ? 0 : 480)
+    const server = r === 'candidat' ? 'candidate' : 'recruiter'
+    const ok = user && (user.role === server || user.role === 'admin')
+    setTimeout(() => nav(ok ? HOME[r] : `/connexion?role=${server}&next=${encodeURIComponent(HOME[r])}`), reduced() ? 0 : 480)
   }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

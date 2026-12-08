@@ -11,7 +11,7 @@ Tu aides un recruteur à lire rapidement une candidature reçue pour l'offre ci-
 Écris en {lang_name} une synthèse de 2 à 3 phrases sur ce que le candidat a déjà fait qui compte pour cette offre : son poste ou sa formation actuels, son expérience la plus proche des missions, les compétences de l'offre qu'il a pratiquées.
 - N'écris que des faits présents dans le bloc <candidat>. N'ajoute aucun outil, chiffre, durée, niveau ni qualité personnelle absents du bloc.
 - Pas de jugement (« excellent », « idéal », « parfait pour le poste »), pas de recommandation : le recruteur décide.
-- Style de CV, sans sujet : ni nom, ni « il », « elle », « le candidat », « la candidate », « the candidate », « he », « she ». Commence par le poste ou la formation (par exemple « Data engineer depuis 2022 ; a migré ... »).
+- Style de CV, sans sujet : ni nom, ni « je », « j'ai », « il », « elle », « le candidat », « la candidate », « the candidate », « I », « he », « she ». Commence par le poste ou la formation (par exemple « Data engineer depuis 2022 ; a migré ... »).
 - N'écris rien sur ce qui manque au candidat : les écarts sont calculés à part.
 </consignes>
 Réponds en JSON selon le schéma imposé. Pour chaque phrase, mets dans "sources" les identifiants des passages du bloc <candidat> qui l'étayent (par exemple ["P4", "P7"]) ; une phrase sans passage qui l'étaye ne doit pas être écrite.

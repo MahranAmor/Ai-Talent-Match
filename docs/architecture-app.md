@@ -18,8 +18,9 @@ calls them exactly as they were evaluated (reports/a1 … a8).
 
 - **Offline and local** (spec 11.2: the demo runs without a connection): no CDN, no web fonts, no external
   API; the built front end is served by the back end.
-- **Privacy**: an uploaded CV never touches the disk beyond a temporary folder deleted at once; profiles
-  live in memory only, with a 2-hour expiry; the server listens on localhost only.
+- **Privacy** (revised 2026-12-08, section 7): an uploaded CV is kept only with consent, 180 days at most,
+  outside the folder the web server serves; every user can delete their data or account at once; the
+  server listens on localhost only.
 - **One launch command** on a prepared machine; `docker compose up` stays a later step (section 6).
 - **Hardware**: one RTX 4050, 6 GB. The PyTorch models (A1 NER + ESCO encoder, BGE-M3, reranker, NLI) and
   the LLM (Qwen 2.5 7B in Ollama, ~4.7 GB) cannot sit on it together.
@@ -70,17 +71,26 @@ The Streamlit app (`app/`) stays as a fallback and calls the same `service.engin
 | `POST /api/audit/counterfactual` | `{qid, variant, blind, offer_id}` | job → Δ score, ranks, both queries | queued |
 | `GET /api/audit/results` | | the A8 test tables (reports/a8.md) | sync |
 | `GET /api/jobs/{id}` | | `{status, log[], result, error}` | sync |
+| `POST /api/auth/{register,login,logout}`, `GET /api/auth/me` | `{email, password, name, role}` | the user (session cookie) | sync |
+| `GET`, `DELETE /api/me/data` | `?account=true` | what is held / counts deleted | sync |
+| `GET /api/profiles`, `GET`, `DELETE /api/profiles/{id}` | | the user's profiles | sync |
+| `GET /api/offers/published`, `GET /api/offers/mine` | | TalentMatch offers | sync |
+| `POST /api/offers/{id}/publish`, `DELETE /api/offers/{id}` | `{published}` | the offer | sync |
+| `POST /api/applications/{id}/send`, `GET`, `DELETE /api/applications/{id}` | | the application | sync |
+| `GET /api/recruiter/applications` | | applications sent to the recruiter's offers | sync |
+
+Since 2026-12-08 `POST /api/rankings` takes `{offer_id, demo, blind}` and `POST /api/summaries`
+`{offer_id, qid | application_id, blind}`; every endpoint except health and `/api/auth/*` needs a session
+(section 7).
 
 Queued endpoints answer `202 {job_id}` at once. A job is `queued → running → done | error`; its log
 lines are the step messages the agents already print ("Vérification de chaque phrase …").
 
 ### Data model and storage
 
-No database in this version: everything the demo shows is computed from files that are already
-versioned or gitignored (`data/`). In memory: `profiles[profile_id]` (CandidateProfile + student flag +
-CV language), `jobs[job_id]`, `rankings[offer_key]` (reused by A8 for ranks). Both expire after 2 hours.
-The spec's PostgreSQL schema (profiles, offers, applications, rankings, audit_log) is the next step when
-the app must remember users between sessions (section 6).
+Until 2026-12-08 nothing was stored: profiles and rankings lived in memory for 2 hours. Section 7
+describes the SQLite store that replaced it. Jobs (`jobs[job_id]`) stay in memory, 2-hour expiry,
+readable by their owner only.
 
 ### Caching
 
@@ -110,14 +120,57 @@ in the API contract changes, since clients already poll jobs.
 | Front end | React + Vite + Tailwind | Streamlit (spec default) | Product-grade look and routing; Streamlit kept as fallback. Cost: Node in the build, a second language |
 | Long tasks | job + polling | WebSocket / SSE streaming | Polling is trivial to debug and survives reloads; 1 s latency is irrelevant next to 30-180 s jobs |
 | Concurrency | 1 worker thread | process pool | The GPU is the shared resource; threads share the loaded models |
-| Storage | in memory | PostgreSQL (spec 8.4) | No account or history is needed in a demo; privacy is simpler when nothing is stored |
+| Storage | SQLite, one file (from 2026-12-08) | PostgreSQL (spec 8.4) | Accounts and applications must survive a restart; one local file, no server to run, same tables as the spec |
 | Serving | FastAPI serves the built SPA | separate Node server | One process, one port, works offline |
 | Engine | `src/service/engine.py`, framework-free | keep it in the Streamlit app | Both interfaces share one tested path to the agents |
 
 ## 6. What to revisit as the system grows
 
-1. **PostgreSQL** as the source of truth (spec schema), with consent and 90-day purge, once users log in.
+1. **PostgreSQL** instead of SQLite if several workers or machines must share the state (the tables map 1:1).
 2. **Docker Compose** (API + Ollama + built front end) for the spec's `docker compose up` criterion.
 3. **Streaming** of LLM tokens (SSE) if A4's 2-3 minutes feel long in the demo.
 4. **A real queue** (Redis/RQ) and one worker per GPU if more than one user must be served.
-5. **Auth and roles** (candidate / recruiter) before any deployment beyond localhost.
+5. **HTTPS** (`https_only` session cookie) and a CSRF token before any deployment beyond localhost; the
+   `same_site=lax` cookie covers cross-site form posts on localhost only.
+
+## 7. Accounts, storage and personal data (2026-12-08)
+
+Added after the recruiter-side review of 2026-12-08 (docs/review-2026-12-08-adam.md).
+
+**Roles.** `candidate`, `recruiter` (self-service sign-up) and `admin` (command line only:
+`python -m service.auth create-admin`). Each endpoint declares the roles it accepts
+(`Depends(require(...))`). Ownership is checked on every row: a candidate reads only their profiles and
+applications, a recruiter only their offers and the applications *sent* to them, the admin everything.
+A queued job is readable by its owner only. An unknown id and someone else's id give the same 404.
+
+**Sessions.** Passwords are hashed with scrypt (n=2^14, r=8, p=1, 16-byte random salt, standard library).
+The session is Starlette's signed cookie `tm_session` (HttpOnly, `same_site=lax`, 8 hours) holding the
+user id only; the key is generated once in `data/app/secret.key`. Five failed logins for an address
+lock it for 10 minutes. Optional one-click demo accounts for a presentation: `TALENTMATCH_DEMO=1`, off by
+default.
+
+**Store** (`src/service/store.py`, `data/app/talentmatch.db`):
+
+| Table | Holds | Deleted with |
+|---|---|---|
+| users | email, name, role, scrypt hash | "delete my account" |
+| cvs | file path in `data/app/cvs/`, SHA-256, upload and consent dates | delete data/account, 180-day purge |
+| profiles | A1 profile JSON, its blind version (A8 mask then A1), source (upload or demo) | idem |
+| offers | TalentMatch offers (`tm-…`), brief, published flag | the recruiter's deletion |
+| applications | A4 result JSON, status draft or sent | the candidate's deletion, purge, offer deletion |
+| rankings | cached A7 ranking per (offer, demo applicants, blind) | any change to the pool |
+
+The frozen evaluation data (offer corpus, demo applicants, gold labels) stays in files.
+
+**Apply flow.** A recruiter publishes a drafted offer; candidates see it under "Offres TalentMatch",
+score it with A3, generate the A4 application and send it. The recruiter ranks the received applications,
+optionally with the 60 demo applicants, and reads each one.
+
+**Blind mode.** The A8 mask (name, contact lines, leave lines) is applied to the extracted text, then A1
+runs on it; ranking and A7 summaries use that profile and the names are replaced by the rank. For an
+uploaded CV both versions are computed at upload; for the 60 demo applicants on first use, then kept in
+`data/app/masked_demo/`.
+
+**Personal data.** Explicit consent checkbox before an upload (date stored); 180-day retention, purged
+daily by the server; "Mes données" lists what is held and deletes the data or the account; CV files are
+outside the served folder; no CV text in the logs; nothing leaves the machine.

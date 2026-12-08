@@ -1,8 +1,9 @@
-import { ArrowRight, EyeOff, FileText, ListOrdered, PenLine, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, EyeOff, FileText, Globe, Inbox, ListOrdered, PenLine, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import type { DraftResult, Offer, RankingResult, RankRow, RewriteItem, RewriteResult, RewriteSummary, SummaryResult } from '../api'
+import type { ApplicationResult, DraftResult, Offer, RankingResult, RankRow, RewriteItem, RewriteResult, RewriteSummary, SummaryResult } from '../api'
 import { api, CONTRACT, DOMAIN, LEVEL, months, REMOTE, useFetch, useJob } from '../api'
+import { Markdown } from './Candidate'
 import Fairness from './Fairness'
 import {
   Badge, Bar, Button, Card, Chips, cx, Empty, Field, inputCls, JobProgress, Notice, PageHeader, SectionTitle, Segmented, Stat, Toggle,
@@ -66,12 +67,50 @@ function RewriteView({ items, summary, finalText, label }: { items: RewriteItem[
 
 // ---------------------------------------------------------------- A6
 
-function Writer({ onUse }: { onUse: (id: string, title: string) => void }) {
+function PublishToggle({ id, published, onChange }: { id: string; published: boolean; onChange: (o: Offer) => void }) {
+  const [busy, setBusy] = useState(false)
+  const flip = async () => { setBusy(true); try { onChange(await api.post<Offer>(`/api/offers/${id}/publish`, { published: !published })) } finally { setBusy(false) } }
+  return <Toggle checked={published} onChange={() => { if (!busy) flip() }} label={published ? 'Publiée : visible des candidat·es' : 'Non publiée'} />
+}
+
+function MyOffers({ version, onRank }: { version: number; onRank: (id: string, title: string) => void }) {
+  const [rows, setRows] = useState<Offer[] | null>(null)
+  const load = () => { api.get<Offer[]>('/api/offers/mine').then(setRows).catch(() => setRows([])) }
+  useEffect(load, [version])
+  const drop = async (o: Offer) => {
+    if (!window.confirm(`Supprimer l'offre « ${o.title} » et les candidatures reçues ? Cette action est définitive.`)) return
+    await api.del(`/api/offers/${o.id}`); load()
+  }
+  if (!rows?.length) return null
+  return (
+    <Card>
+      <SectionTitle n="·" title="Mes offres" lead="Une offre publiée apparaît chez les candidat·es sous « Offres TalentMatch » ; leurs candidatures envoyées arrivent dans le tri." />
+      <ul className="divide-y divide-line">
+        {rows.map(o => (
+          <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
+              <div className="font-semibold text-ink-900">{o.title}</div>
+              <div className="text-xs text-ink-500">{[o.company, o.city, CONTRACT[o.contract]].filter(Boolean).join(' · ')} · {o.applications ?? 0} candidature(s) reçue(s)</div>
+            </div>
+            <div className="flex items-center gap-3">
+              <PublishToggle id={o.id} published={!!o.published} onChange={() => load()} />
+              <Button variant="secondary" size="sm" onClick={() => onRank(o.id, o.title)} icon={<ListOrdered className="h-3.5 w-3.5" />}>Trier</Button>
+              <button onClick={() => drop(o)} className="rounded-lg p-1.5 text-ink-500 hover:bg-bad-50 hover:text-bad-600" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function Writer({ onUse, onSaved }: { onUse: (id: string, title: string) => void; onSaved: () => void }) {
   const [mode, setMode] = useState<'brief' | 'rewrite'>('brief')
   const [b, setB] = useState({ title: 'Data Engineer', language: 'fr', contract: 'CDI', city: 'Tunis', remote: 'hybride', seniority: 'Entry level', skills: 'Python, SQL, Apache Airflow, Spark, Docker', company: 'Votre entreprise', description: '' })
   const set = (k: string) => (e: { target: { value: string } }) => setB({ ...b, [k]: e.target.value })
   const draft = useJob<DraftResult>()
   const [d, setD] = useState<DraftResult | null>(null)
+  const [pub, setPub] = useState(false)
   const offers = useFetch<Offer[]>('/api/offers/a7')
   const [src, setSrc] = useState('')
   const [text, setText] = useState('')
@@ -87,7 +126,7 @@ function Writer({ onUse }: { onUse: (id: string, title: string) => void }) {
   const runDraft = async () => {
     setD(null)
     const res = await draft.run(() => api.post('/api/offers/draft', { ...b, skills: b.skills.split(',').map(s => s.trim()).filter(Boolean).slice(0, 5) }))
-    if (res) setD(res)
+    if (res) { setD(res); setPub(false); onSaved() }
   }
   const runRewrite = async () => { setR(null); const res = await rw.run(() => api.post('/api/offers/rewrite', { text, lang })); if (res) setR(res) }
 
@@ -123,7 +162,8 @@ function Writer({ onUse }: { onUse: (id: string, title: string) => void }) {
                 <div className="flex flex-wrap gap-1.5">{d.facts.map((f, i) => <Badge key={i} tone={f.ok ? 'ok' : 'bad'}>{FACT[f.fact]} : {f.value}</Badge>)}</div>
               </div>
               <RewriteView items={d.items} summary={d.summary} finalText={d.final_text} label="Offre finale, après réécriture" />
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2"><Globe className="h-4 w-4 text-brand-600" /><PublishToggle id={d.offer_id} published={pub} onChange={o => { setPub(!!o.published); onSaved() }} /></div>
                 <Button onClick={() => onUse(d.offer_id, String(d.brief.title))} icon={<ArrowRight className="h-4 w-4" />}>Trier les candidats pour cette offre</Button>
               </div>
             </div>
@@ -153,19 +193,35 @@ function Writer({ onUse }: { onUse: (id: string, title: string) => void }) {
 
 // ---------------------------------------------------------------- A7
 
+function Letter({ id }: { id: string }) {
+  const [r, setR] = useState<ApplicationResult | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => { api.get<ApplicationResult>(`/api/applications/${id}`).then(setR).catch(e => setErr(e.message)) }, [id])
+  if (err) return <Notice tone="bad">{err}</Notice>
+  if (!r) return <p className="text-xs text-ink-500">Chargement…</p>
+  return <div className="rounded-xl border border-line bg-surface p-5 text-sm"><Markdown text={r.text} /></div>
+}
+
 function Applicant({ a, blind, offerId }: { a: RankRow; blind: boolean; offerId: string }) {
   const [open, setOpen] = useState(a.rank <= 3)
+  const [read, setRead] = useState(false)
   const job = useJob<SummaryResult>()
   const [s, setS] = useState<SummaryResult | null>(null)
   const gap = a.level_gap ?? 0
-  const who = blind ? `Candidat·e ${a.qid.slice(2)}` : a.name
+  const real = a.kind === 'real'
+  const who = a.name
+  const sub = real ? `Candidature reçue · ${months(a.months)}` : `${DOMAIN[a.domain] ?? a.domain} · ${LEVEL[a.seniority] ?? a.seniority} · ${months(a.months)}`
+  const summarize = async () => {
+    const r = await job.run(() => api.post('/api/summaries', { offer_id: offerId, blind, ...(real ? { application_id: a.application_id } : { qid: a.qid }) }))
+    if (r) setS(r)
+  }
   return (
     <div className="rounded-2xl border border-line bg-white">
       <button onClick={() => setOpen(!open)} className="grid w-full grid-cols-[3rem_1fr_auto] items-center gap-4 px-5 py-4 text-left md:grid-cols-[3rem_1.4fr_1fr_9rem_auto]">
         <span className={cx('grid h-10 w-10 place-items-center rounded-xl text-sm font-extrabold', a.rank <= 3 ? 'bg-brand-600 text-white' : 'bg-surface text-ink-700')}>#{a.rank}</span>
         <div className="min-w-0">
-          <div className="truncate font-semibold text-ink-900">{who}</div>
-          <div className="truncate text-xs text-ink-500">{DOMAIN[a.domain] ?? a.domain} · {LEVEL[a.seniority] ?? a.seniority} · {months(a.months)}</div>
+          <div className="flex items-center gap-2 truncate font-semibold text-ink-900">{who}{real && <Badge tone="ok" icon={<Inbox className="h-3 w-3" />}>reçue</Badge>}</div>
+          <div className="truncate text-xs text-ink-500">{sub}</div>
         </div>
         <div className="hidden flex-wrap gap-1.5 md:flex">
           {gap === 0 ? <Badge tone="ok">Niveau adapté</Badge> : <Badge tone="warn">Écart {gap > 0 ? '+' : ''}{gap}</Badge>}
@@ -182,15 +238,20 @@ function Applicant({ a, blind, offerId }: { a: RankRow; blind: boolean; offerId:
               <Chips items={a.matched} tone="ok" max={14} />
               {a.missing.length > 0 && <><div className="mb-1 mt-2 text-xs font-semibold text-ink-500">Requises, absentes du CV</div><Chips items={a.missing} tone="bad" max={8} /></>}
             </div>
-            {a.rank <= 5 && !s && <Button variant="secondary" size="sm" loading={job.busy} onClick={async () => { const r = await job.run(() => api.post('/api/summaries', { qid: a.qid, offer_id: offerId })); if (r) setS(r) }} icon={<FileText className="h-3.5 w-3.5" />}>Résumé vérifié</Button>}
+            <div className="flex flex-col gap-2">
+              {(a.rank <= 5 || real) && !s && <Button variant="secondary" size="sm" loading={job.busy} onClick={summarize} icon={<FileText className="h-3.5 w-3.5" />}>Résumé vérifié</Button>}
+              {real && <Button variant="ghost" size="sm" onClick={() => setRead(!read)}>{read ? 'Masquer la candidature' : 'Lire la candidature'}</Button>}
+            </div>
           </div>
+          {read && a.application_id && <div className="mt-4"><Letter id={a.application_id} /></div>}
           {job.busy && <div className="mt-3"><JobProgress job={job.job} title="Résumé de la candidature, sans le nom" expected="30 à 60 s" /></div>}
           {job.error && <div className="mt-3"><Notice tone="bad">{job.error}</Notice></div>}
           {s && (
             <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-4 text-sm">
               <div className="mb-1 text-xs font-bold uppercase tracking-wider text-brand-600">Résumé vérifié</div>
               <p className="text-ink-700">{s.summary || 'Aucune phrase étayée : le vérificateur a tout retiré.'}</p>
-              <div className="mt-2 text-xs text-ink-500">{s.units.filter(u => u.supported).length} / {s.units.length} phrases gardées par le vérificateur NLI · le nom n'a jamais été montré au modèle</div>
+              <div className="mt-2 text-xs text-ink-500">{s.units.filter(u => u.supported).length} / {s.units.length} phrases gardées par le vérificateur NLI · le nom n'a jamais été montré au modèle
+                {s.units.some(u => u.fallback && u.supported) && " · aucune phrase rédigée n'était étayée : phrases factuelles tirées du profil, vérifiées"}</div>
             </div>
           )}
         </div>
@@ -199,39 +260,48 @@ function Applicant({ a, blind, offerId }: { a: RankRow; blind: boolean; offerId:
   )
 }
 
-function Ranking({ custom }: { custom: { id: string; title: string } | null }) {
+function Ranking({ custom, version }: { custom: { id: string; title: string } | null; version: number }) {
   const offers = useFetch<Offer[]>('/api/offers/a7')
+  const [mine, setMine] = useState<Offer[]>([])
+  useEffect(() => { api.get<Offer[]>('/api/offers/mine').then(setMine).catch(() => {}) }, [version])
   const [oid, setOid] = useState('')
   const [blind, setBlind] = useState(true)
+  const [demo, setDemo] = useState(true)
+  const own = mine.some(o => o.id === oid) || (custom?.id === oid && oid.startsWith('tm-'))
   const [top, setTop] = useState(10)
   const job = useJob<RankingResult>()
   const [res, setRes] = useState<RankingResult | null>(null)
   useEffect(() => { if (custom) setOid(custom.id) }, [custom])
   useEffect(() => { if (!oid && offers.data?.length) setOid(offers.data[0].id) }, [offers.data, oid])
-  useEffect(() => { setRes(null); job.reset() }, [oid])  // eslint-disable-line react-hooks/exhaustive-deps
-  const go = async () => { const r = await job.run(() => api.post('/api/rankings', { offer_id: oid })); if (r) setRes(r) }
+  useEffect(() => { setRes(null); job.reset() }, [oid, blind, demo])  // eslint-disable-line react-hooks/exhaustive-deps
+  const go = async () => { const r = await job.run(() => api.post('/api/rankings', { offer_id: oid, blind, demo: demo || !own })); if (r) setRes(r) }
 
   return (
     <Card>
-      <SectionTitle n="02" title="Trier les candidats" lead="A7 classe les 60 CV synthétiques de l'évaluation (personnes fictives) avec le moteur A3 gelé, explique chaque rang et résume les cinq premiers." />
-      <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-end">
+      <SectionTitle n="02" title="Trier les candidats" lead="A7 classe les candidatures reçues sur vos offres et, si vous le souhaitez, les 60 CV synthétiques de l'évaluation (personnes fictives), avec le moteur A3 gelé ; chaque rang est expliqué." />
+      <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
         <Field label="Offre">
           <select className={inputCls} value={oid} onChange={e => setOid(e.target.value)}>
-            {custom && <option value={custom.id}>★ Offre rédigée : {custom.title}</option>}
-            {offers.data?.map(o => <option key={o.id} value={o.id}>{o.title} — {o.company}</option>)}
+            {custom && !mine.some(o => o.id === custom.id) && <option value={custom.id}>★ Offre rédigée : {custom.title}</option>}
+            {mine.length > 0 && <optgroup label="Mes offres">{mine.map(o => <option key={o.id} value={o.id}>★ {o.title}{o.published ? '' : ' (non publiée)'} · {o.applications ?? 0} reçue(s)</option>)}</optgroup>}
+            <optgroup label="Offres du corpus (candidats de démonstration)">{offers.data?.map(o => <option key={o.id} value={o.id}>{o.title} — {o.company}</option>)}</optgroup>
           </select>
         </Field>
-        <div className="pb-2"><Toggle checked={blind} onChange={setBlind} label="CV anonymes" /></div>
-        <Button onClick={go} loading={job.busy} disabled={!oid} icon={<ListOrdered className="h-4 w-4" />}>Classer les 60 candidats</Button>
+        <Button onClick={go} loading={job.busy} disabled={!oid} icon={<ListOrdered className="h-4 w-4" />}>Classer</Button>
       </div>
-      {blind && <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-500"><EyeOff className="h-3.5 w-3.5" />Noms masqués à l'écran. Le score A3 ne lit jamais le nom ni les coordonnées ; les résumés sont générés sans la ligne du nom.</p>}
+      <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+        <Toggle checked={blind} onChange={setBlind} label="Tri à l'aveugle" />
+        {own && <Toggle checked={demo} onChange={setDemo} label="Ajouter les 60 candidats de démonstration" />}
+      </div>
+      {blind && <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-500"><EyeOff className="h-3.5 w-3.5" />Le classement et les résumés partent des profils masqués (nom, coordonnées et lignes de congé retirés avant A1) ; les noms sont remplacés par le rang. Le premier tri à l'aveugle des 60 candidats de démonstration prend quelques minutes, ensuite il est gardé.</p>}
       <div className="mt-6 space-y-3">
         {job.busy && <JobProgress job={job.job} title="A7 classe les candidats" expected="environ 30 s" />}
         {job.error && <Notice tone="bad">{job.error}</Notice>}
         {!res && !job.busy && <Empty icon={<Users className="h-5 w-5" />} title="Choisissez une offre et lancez le classement" />}
         {res && (
           <>
-            {res.applicants.slice(0, top).map(a => <Applicant key={a.qid} a={a} blind={blind} offerId={oid} />)}
+            {!res.applicants.length && <Empty icon={<Inbox className="h-5 w-5" />} title="Aucune candidature reçue pour cette offre">Publiez-la, ou ajoutez les candidats de démonstration.</Empty>}
+            {res.applicants.slice(0, top).map(a => <Applicant key={a.application_id ?? a.qid} a={a} blind={res.blind} offerId={oid} />)}
             <div className="flex items-center justify-between pt-2">
               <p className="max-w-2xl text-xs text-ink-500">Sur le test A7, ce classement a un NDCG@5 de 0,63 et un ρ de Spearman de 0,33 contre les notes de référence : une aide au tri, pas une décision.</p>
               {top < res.applicants.length && <Button variant="ghost" size="sm" onClick={() => setTop(top + 10)}>Afficher 10 de plus</Button>}
@@ -247,6 +317,8 @@ export default function Recruiter() {
   const { tab = 'offre' } = useParams()
   const nav = useNavigate()
   const [custom, setCustom] = useState<{ id: string; title: string } | null>(null)
+  const [version, setVersion] = useState(0)
+  const rank = (id: string, title: string) => { setCustom({ id, title }); nav('/recruteur/tri') }
   const work = tab === 'offre' || tab === 'tri'
   return (
     <>
@@ -258,8 +330,11 @@ export default function Recruiter() {
             options={[{ value: 'offre', label: "01 · Rédiger l'offre (A6)" }, { value: 'tri', label: '02 · Trier les candidats (A7)' }]} /></div>
         </PageHeader>
         <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
-          <div className={cx(tab !== 'offre' && 'hidden')}><Writer onUse={(id, title) => { setCustom({ id, title }); nav('/recruteur/tri') }} /></div>
-          <div className={cx(tab !== 'tri' && 'hidden')}><Ranking custom={custom} /></div>
+          <div className={cx(tab !== 'offre' && 'hidden', 'space-y-6')}>
+            <Writer onUse={rank} onSaved={() => setVersion(v => v + 1)} />
+            <MyOffers version={version} onRank={rank} />
+          </div>
+          <div className={cx(tab !== 'tri' && 'hidden')}><Ranking custom={custom} version={version} /></div>
         </div>
       </div>
       <div className={cx(tab !== 'equite' && 'hidden')}><Fairness /></div>

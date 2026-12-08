@@ -98,8 +98,8 @@ export default function Layout() {
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-ink-500">Confidentialité</div>
             <p className="mt-3 text-sm text-ink-500">
-              Tout tourne sur cette machine. Un CV déposé est lu puis effacé ; les CV de démonstration sont ceux de
-              personnes fictives.
+              Tout tourne sur cette machine. Un CV déposé est gardé 6 mois au plus, avec votre accord, et supprimable à
+              tout moment ; les CV de démonstration sont ceux de personnes fictives.
             </p>
           </div>
         </div>

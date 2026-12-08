@@ -14,6 +14,7 @@ import csv
 import gc
 import json
 import math
+import re
 import sys
 import tempfile
 import urllib.request
@@ -191,6 +192,35 @@ def profile_pdf(path: str):
     return profiler().profile(Path(path), date.today())
 
 
+def masked_profile(path: str | Path, day: date | None = None):
+    """A1 profile of the blind version of a CV (A8 mask: name line, contact details and personal-leave
+    entries removed before A1), used by the recruiter's blind ranking and summaries."""
+    from equite.perturb import mask
+    from profileur.extract import extract
+    gpu("torch")
+    blind, _ = mask(extract(Path(path)), lexicon_a8())
+    return profiler().profile_document(blind, day or date.today())
+
+
+def profile_and_masked(path: str | Path, day: date | None = None):
+    """A1 profile of a CV, and the profile of its blind version."""
+    gpu("torch")
+    day = day or date.today()
+    return profiler().profile(Path(path), day), masked_profile(path, day)
+
+
+def demo_masked(a: dict):
+    """Blind profile of a demo applicant, computed once and kept in data/app/masked_demo/."""
+    from profileur.schema import CandidateProfile
+    f = DATA / "app" / "masked_demo" / f"{a['qid']}.json"
+    if f.exists():
+        return CandidateProfile.model_validate_json(f.read_text(encoding="utf-8"))
+    m = masked_profile(a["pdf"], date(2026, 12, 2))
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(m.model_dump_json(), encoding="utf-8")
+    return m
+
+
 # ---------------------------------------------------------------- A2
 
 def search(p, student: bool, countries=(), contracts=(), remote=(), k: int = 10) -> list[tuple[str, float]]:
@@ -307,8 +337,55 @@ def application(p, offer, cv_lang: str, log=lambda m: None):
     log("Vérification de chaque phrase contre le CV (NLI mDeBERTa)")
     gpu("torch")
     verify_units(app.units, cvp, ofp, lang, log)
+    if not any(u.section == "resume" and not u.removed for u in app.units):
+        log("Résumé vide après vérification : phrase factuelle tirée du profil A1, vérifiée elle aussi")
+        app.units += resume_fallback(p, offer, cvp, ofp, lang)
     name = p.nom.valeur if p.nom else ""
     return app, render(app, name), cvp
+
+
+def _role_sentence(p, lang: str) -> str | None:
+    """The latest job (or the degree for a student) as the CV wrote it: title, employer, start year."""
+    fr = lang == "fr"
+    exps = sorted(p.experiences, key=lambda e: (e.en_cours, e.debut.valeur if e.debut else date.min), reverse=True)
+    if exps:
+        e = exps[0]
+        t = e.intitule.valeur.strip()
+        if e.employeur:
+            t += (" chez " if fr else " at ") + e.employeur.valeur.strip()
+        if e.en_cours and e.debut:
+            t += (" depuis " if fr else " since ") + str(e.debut.valeur.year)
+        return t + "."
+    eds = sorted(p.formations, key=lambda e: (e.en_cours, e.debut.valeur if e.debut else date.min), reverse=True)
+    if eds:
+        e = eds[0]
+        t = e.diplome.valeur.strip() + (", " + e.etablissement.valeur.strip() if e.etablissement else "")
+        return (("En cours : " if fr else "Ongoing: ") if e.en_cours else "") + t + "."
+    return None
+
+
+def resume_fallback(p, offer, cvp, ofp, lang: str) -> list:
+    """When the NLI check empties the summary (its sentences synthesize, so they are hard to entail), two
+    factual sentences built from extracted fields, checked by the same NLI; only the supported ones are kept.
+    group -1 marks them for the interface."""
+    from candidature.schema import Unit
+    from candidature.verify import Verifier
+    from offres.features import skill_gaps
+    have, _ = skill_gaps(corpus().skills, p, offer)
+    texts = [_role_sentence(p, lang)]
+    if have:
+        texts.append(("Compétences de l'offre présentes dans le CV : " if lang == "fr"
+                      else "Skills from the offer shown in the CV: ") + ", ".join(re.sub(r"\s*\(.*?\)", "", h) for h in have[:6]) + ".")
+    units = [Unit(section="resume", group=-1, texte=t) for t in texts if t]
+    if not units:
+        return []
+    gpu("torch")
+    v = Verifier(enc=bge())
+    v.check(units, cvp, ofp)
+    del v
+    for u in units:
+        u.removed = not u.supported
+    return [u for u in units if u.supported]
 
 
 # ---------------------------------------------------------------- A6
@@ -356,8 +433,9 @@ def make_offer(title: str, company: str, text: str, lang: str, contract: str, ci
 
 # ---------------------------------------------------------------- A7 summaries
 
-def verify_units(units, cvp, ofp, lang, log=lambda m: None) -> None:
-    """NLI check, one rewrite from the evidence for each unsupported sentence, re-check; sets u.removed."""
+def verify_units(units, cvp, ofp, lang, log=lambda m: None, clean=lambda t: t) -> None:
+    """NLI check, one rewrite from the evidence for each unsupported sentence, re-check; sets u.removed.
+    `clean` normalizes a rewrite before the re-check (A7: no pronoun subject)."""
     from candidature.verify import Verifier, rewrite
     gpu("torch")
     v = Verifier(enc=bge())
@@ -367,7 +445,7 @@ def verify_units(units, cvp, ofp, lang, log=lambda m: None) -> None:
         log(f"{len(flagged)} phrase(s) non étayée(s) : une réécriture depuis les preuves")
         gpu("llm")
         for u in flagged:
-            new = rewrite(u, cvp, lang)
+            new = clean(rewrite(u, cvp, lang) or "")
             u.rewritten_from, u.texte = u.texte, new
             u.removed = not new
         gpu("torch")
@@ -387,7 +465,8 @@ def summary(p, offer, log=lambda m: None) -> tuple[str, list]:
     from offres.sections import split_sections
     tmpl = (ROOT / "prompts" / "a7" / "summary.txt").read_text(encoding="utf-8")
     schema = {"type": "object", "required": ["phrases"],
-              "properties": {"phrases": {"type": "array", "items": Sentence.model_json_schema()}}}
+              "properties": {"phrases": {"type": "array", "minItems": 2, "maxItems": 3,
+                                         "items": Sentence.model_json_schema()}}}
     name = (p.nom.valeur if p.nom else "") or ""
     cvp = [x for x in cv_passages(p.texte_normalise) if not (name and x.text.strip().lower() == name.strip().lower())]
     focus = offer.title + "\n" + "\n".join(v for k, v in split_sections(offer.description) if k in ("missions", "profil"))
@@ -404,8 +483,37 @@ def summary(p, offer, log=lambda m: None) -> tuple[str, list]:
                  for s in json.loads(raw)["phrases"] if s.get("texte", "").strip()]
     except Exception:
         units = []
-    verify_units(units, cvp, [], lang, log)
+    for u in units:
+        u.texte = no_subject(u.texte)
+    verify_units(units, cvp, [], lang, log, clean=no_subject)
+    if not any(u.supported for u in units):
+        log("Aucune phrase étayée : phrase factuelle tirée du profil A1, vérifiée elle aussi")
+        units += resume_fallback(p, offer, cvp, [], lang)
     return " ".join(u.texte for u in units if u.supported), units
+
+
+_SUBJECT = re.compile(r"^\s*(?:(?:le candidat|la candidate|the candidate|the applicant|il|elle|he|she|je|i)\s+(?!y\b|faut\b)"
+                      r"(?:(?:est|était|is|was|am|suis)\s+(?=[^\s]))?|j['’]ai\s+|j['’](?=\w))", re.I)
+
+
+def no_subject(t: str) -> str:
+    """CV style: drop a sentence-initial subject ("Il a migré" -> "A migré", "He is a data engineer" -> "A data
+    engineer"), the prompt asks for it but the model does not always comply."""
+    out = _SUBJECT.sub("", t, count=1)
+    out = out[:1].upper() + out[1:] if out and out != t else t
+    out = _AS_I.sub(lambda m: m.group(1)[:1].upper() + m.group(1)[1:] + " ; a ", out)
+    out = re.sub(r"\s*,\s*j['’]ai\s+", " ; a ", out)
+    return _CLAUSE.sub(" ; ", out)
+
+
+# "En tant que Data Science Intern chez X, j'ai réalisé ..." -> "Data Science Intern chez X ; a réalisé ..."
+_AS_I = re.compile(r"^\s*en tant que\s+([^,]{1,100}?),\s*j['’]ai\s+", re.I)
+
+
+# a pronoun subject inside the sentence ("Data Science Intern, où il a réalisé ..." -> "Data Science Intern ; a
+# réalisé ..."); "il y a", "il faut" are not subjects
+_CLAUSE = re.compile(r"\s*[,;]?\s*(?:,\s*)?(?:\b(?:où|where|and|et|qui)\s+)?\b(?:il|elle|he|she|je|I)\s+(?!y\b|faut\b)"
+                     r"(?=(?:a|ai|as|est|is|was|has|have|had|am|suis)\b|\w+(?:ed|é|ée|e)\b)", re.I)
 
 
 # ---------------------------------------------------------------- A8

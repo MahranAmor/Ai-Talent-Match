@@ -1,7 +1,8 @@
-import { BookOpen, BriefcaseBusiness, FileSearch, FileText, LogOut, Menu, PenLine, Scale, Search, Upload, UserRound, Users, X } from 'lucide-react'
+import { ArrowLeftRight, BookOpen, BriefcaseBusiness, FileSearch, FileText, LogOut, Menu, PenLine, Scale, Search, ShieldCheck, Upload, UserRound, Users, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ROLE_LABEL, useAuth } from '../auth'
 import type { Role } from '../pages/Entry'
 import { ROLE_KEY } from '../pages/Entry'
 import { HealthPill, Logo } from './Layout'
@@ -53,6 +54,11 @@ function NavItem({ it, onGo }: { it: Item; onGo: () => void }) {
 
 function Sidebar({ role, onGo }: { role: Role; onGo: () => void }) {
   const m = META[role]
+  const { user, logout } = useAuth()
+  const nav = useNavigate()
+  const out = async () => { onGo(); await logout(); nav('/', { replace: true }) }
+  const loc = useLocation()
+  const onPage = loc.pathname.endsWith('/donnees')
   return (
     <div className="flex h-full flex-col">
       <Link to="/" className="flex h-16 items-center px-5" onClick={onGo}><Logo /></Link>
@@ -65,16 +71,28 @@ function Sidebar({ role, onGo }: { role: Role; onGo: () => void }) {
       </div>
       <nav className="mt-6 flex-1 space-y-1 px-3">
         <div className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-ink-500">{role === 'candidat' ? 'Mon parcours' : 'Outils'}</div>
-        {ITEMS[role].map(it => <NavItem key={it.label} it={it} onGo={onGo} />)}
+        {ITEMS[role].map(it => <NavItem key={it.label} it={onPage && it.anchor ? { ...it, anchor: undefined, to: '/candidat' } : it} onGo={onGo} />)}
+        <NavItem it={{ label: 'Mes données', icon: <ShieldCheck className="h-4.5 w-4.5" />, to: `/${role}/donnees`, hint: 'RGPD' }} onGo={onGo} />
       </nav>
       <div className="space-y-1 border-t border-line p-3">
         <div className="px-3 pb-2"><HealthPill className="inline-flex" /></div>
         <Link to="/presentation" onClick={onGo} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-surface">
           <BookOpen className="h-4.5 w-4.5 text-ink-500" /> Présentation du projet
         </Link>
-        <Link to="/" onClick={() => { localStorage.removeItem(ROLE_KEY); onGo() }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-surface">
-          <LogOut className="h-4.5 w-4.5 text-ink-500" /> Changer d'espace
-        </Link>
+        {user?.role === 'admin' && (
+          <Link to={role === 'candidat' ? '/recruteur/offre' : '/candidat'} onClick={onGo} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-surface">
+            <ArrowLeftRight className="h-4.5 w-4.5 text-ink-500" /> Espace {role === 'candidat' ? 'recruteur' : 'candidat'}
+          </Link>
+        )}
+        {user && (
+          <div className="px-3 pt-2 text-xs text-ink-500">
+            <div className="truncate font-semibold text-ink-700">{user.name}</div>
+            <div className="truncate">{user.email} · {ROLE_LABEL[user.role]}</div>
+          </div>
+        )}
+        <button type="button" onClick={out} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-surface">
+          <LogOut className="h-4.5 w-4.5 text-ink-500" /> Se déconnecter
+        </button>
       </div>
     </div>
   )

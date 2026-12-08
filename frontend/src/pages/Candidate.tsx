@@ -1,7 +1,7 @@
-import { Briefcase, Copy, Download, ExternalLink, FileText, GraduationCap, Search, Sparkles, Upload, UserRound } from 'lucide-react'
+import { Briefcase, Copy, Download, ExternalLink, FileText, GraduationCap, History, Search, Send, Sparkles, Upload, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useMemo, useRef, useState } from 'react'
-import type { Applicant, ApplicationResult, ProfileResult, ScoreRow, SearchHit, Unit } from '../api'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Applicant, ApplicationResult, Offer, ProfileItem, ProfileResult, ScoreRow, SearchHit, Unit } from '../api'
 import { api, CONTRACT, DOMAIN, LEVEL, months, REMOTE, useFetch, useJob, ym } from '../api'
 import {
   Badge, Button, Card, Chips, cx, Empty, Field, inputCls, JobProgress, MultiChips, Notice, PageHeader, ScoreRing,
@@ -22,7 +22,13 @@ const SECTION = { resume: 'Résumé', experience: 'Expériences', lettre: 'Lettr
 
 function CvPicker({ onProfile }: { onProfile: (p: ProfileResult) => void }) {
   const apps = useFetch<Applicant[]>('/api/demo/applicants')
-  const [mode, setMode] = useState<'demo' | 'upload'>('demo')
+  const [mode, setMode] = useState<'demo' | 'upload' | 'saved'>('demo')
+  const [consent, setConsent] = useState(false)
+  const [saved, setSaved] = useState<ProfileItem[]>([])
+  const [pick, setPick] = useState('')
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  const refresh = () => api.get<ProfileItem[]>('/api/profiles').then(r => { setSaved(r); if (r.length && !pick) setPick(r[0].profile_id) }).catch(() => {})
+  useEffect(() => { refresh() }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   const [qid, setQid] = useState('QP027')
   const [file, setFile] = useState<File | null>(null)
   const [student, setStudent] = useState(false)
@@ -33,17 +39,31 @@ function CvPicker({ onProfile }: { onProfile: (p: ProfileResult) => void }) {
   const go = async () => {
     const fd = new FormData()
     if (mode === 'demo') fd.append('qid', qid)
-    else if (file) { fd.append('file', file); fd.append('student', String(student)) }
+    else if (file) { fd.append('file', file); fd.append('student', String(student)); fd.append('consent', String(consent)) }
     const r = await job.run(() => api.form('/api/profiles', fd))
-    if (r) onProfile(r)
+    if (r) { onProfile(r); refresh() }
+  }
+  const open = async () => {
+    setLoadErr(null)
+    try { onProfile(await api.get<ProfileResult>(`/api/profiles/${pick}`)) } catch (e) { setLoadErr(e instanceof Error ? e.message : String(e)) }
   }
   const a = apps.data?.find(x => x.qid === qid)
 
   return (
     <Card>
       <SectionTitle n="01" title="Votre CV" lead="A1 le lit en cinq étapes : extraction, sections, entités, codage ESCO, profil."
-        right={<Segmented value={mode} onChange={setMode} options={[{ value: 'demo', label: 'CV de démonstration' }, { value: 'upload', label: 'Déposer mon CV' }]} />} />
-      {mode === 'demo' ? (
+        right={<Segmented value={mode} onChange={setMode} options={[{ value: 'demo', label: 'CV de démonstration' }, { value: 'upload', label: 'Déposer mon CV' }, ...(saved.length ? [{ value: 'saved' as const, label: `Mes profils (${saved.length})` }] : [])]} />} />
+      {mode === 'saved' ? (
+        <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+          <Field label="Profil déjà analysé" hint="gardé 6 mois au plus ; à supprimer dans « Mes données »">
+            <select className={inputCls} value={pick} onChange={e => setPick(e.target.value)}>
+              {saved.map(p => <option key={p.profile_id} value={p.profile_id}>{p.source === 'upload' ? p.filename : `Démo : ${p.name ?? p.qid}`} — {new Date(p.created).toLocaleDateString('fr-FR')}</option>)}
+            </select>
+          </Field>
+          <Button onClick={open} disabled={!pick} icon={<History className="h-4 w-4" />}>Ouvrir</Button>
+          {loadErr && <div className="md:col-span-2"><Notice tone="bad">{loadErr}</Notice></div>}
+        </div>
+      ) : mode === 'demo' ? (
         <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
           <Field label="Candidat·e fictif·ve" hint={a ? `${DOMAIN[a.domain] ?? a.domain} · ${LEVEL[a.seniority] ?? a.seniority} · CV en ${a.lang === 'fr' ? 'français' : 'anglais'}${a.student ? ' · cherche un stage' : ''}` : undefined}>
             <select className={inputCls} value={qid} onChange={e => setQid(e.target.value)}>
@@ -64,14 +84,18 @@ function CvPicker({ onProfile }: { onProfile: (p: ProfileResult) => void }) {
             <div className="mt-1 text-sm text-ink-500">PDF ou DOCX natif, une colonne, 10 Mo au plus</div>
             <input ref={input} type="file" accept=".pdf,.docx" className="hidden" onChange={e => setFile(e.target.files?.[0] ?? null)} />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-sm font-medium text-ink-700">
-              <input type="checkbox" checked={student} onChange={e => setStudent(e.target.checked)} className="h-4 w-4 accent-brand-600" />
-              Je cherche un stage
-            </label>
-            <Button onClick={go} loading={job.busy} disabled={!file} icon={<Sparkles className="h-4 w-4" />}>Analyser mon CV</Button>
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-ink-700">
+            <input type="checkbox" checked={student} onChange={e => setStudent(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+            Je cherche un stage
+          </label>
+          <label className="flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-sm text-ink-700">
+            <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" />
+            <span>J'accepte que mon CV soit conservé sur cette machine, 6 mois au plus, pour construire mon profil et l'envoyer aux recruteurs des offres
+              auxquelles je candidate. Je peux le supprimer à tout moment dans « Mes données ». Rien n'est envoyé à un service extérieur.</span>
+          </label>
+          <div className="flex justify-end">
+            <Button onClick={go} loading={job.busy} disabled={!file || !consent} icon={<Sparkles className="h-4 w-4" />}>Analyser mon CV</Button>
           </div>
-          <p className="text-xs text-ink-500">Le fichier est lu dans un dossier temporaire puis effacé ; le profil reste en mémoire deux heures, sur cette machine.</p>
         </div>
       )}
       {job.busy && <div className="mt-5"><JobProgress job={job.job} title="A1 analyse le CV" expected="5 à 35 s" /></div>}
@@ -198,14 +222,19 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
   const [k, setK] = useState(6)
   const [rows, setRows] = useState<ScoreRow[] | null>(null)
   const [searchErr, setSearchErr] = useState<string | null>(null)
+  const [source, setSource] = useState<'corpus' | 'tm'>('corpus')
+  const [published, setPublished] = useState<Offer[] | null>(null)
   const job = useJob<ScoreRow[]>()
+  useEffect(() => { api.get<Offer[]>('/api/offers/published').then(setPublished).catch(() => setPublished([])) }, [])
+  useEffect(() => { setRows(null); job.reset() }, [source])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = async () => {
     setRows(null); setSearchErr(null)
     try {
-      const hits = await api.post<SearchHit[]>('/api/search', { profile_id: profile.profile_id, countries, contracts, remote, k })
-      if (!hits.length) { setRows([]); return }
-      const r = await job.run(() => api.post('/api/score', { profile_id: profile.profile_id, offer_ids: hits.map(h => h.offer.id) }))
+      const ids = source === 'tm' ? (published ?? []).slice(0, 20).map(o => o.id)
+        : (await api.post<SearchHit[]>('/api/search', { profile_id: profile.profile_id, countries, contracts, remote, k })).map(h => h.offer.id)
+      if (!ids.length) { setRows([]); return }
+      const r = await job.run(() => api.post('/api/score', { profile_id: profile.profile_id, offer_ids: ids }))
       if (r) setRows(r)
     } catch (e) { setSearchErr(e instanceof Error ? e.message : String(e)) }
   }
@@ -213,7 +242,14 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
   return (
     <Card>
       <SectionTitle n="02" title="Les offres qui vous correspondent"
-        lead="A2 pré-sélectionne parmi 600 offres (BM25 + e5-esco + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)." />
+        lead="A2 pré-sélectionne parmi 600 offres (BM25 + e5-esco + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)."
+        right={<Segmented value={source} onChange={setSource} options={[{ value: 'corpus', label: 'Offres du corpus' }, { value: 'tm', label: `Offres TalentMatch (${published?.length ?? 0})` }]} />} />
+      {source === 'tm' ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
+          <p className="text-sm text-ink-700">Offres publiées par les recruteurs de TalentMatch : vous pouvez leur <b>envoyer</b> votre candidature vérifiée.</p>
+          <Button onClick={go} loading={job.busy} disabled={!published?.length} icon={<Search className="h-4 w-4" />}>Scorer ces offres</Button>
+        </div>
+      ) : (
       <div className="grid items-start gap-5 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[auto_auto_auto_1fr]">
         <Field label="Pays"><MultiChips options={COUNTRIES} value={countries} onChange={setCountries} /></Field>
         <Field label="Contrat"><div className="max-w-xs"><MultiChips options={CONTRACTS} value={contracts} onChange={setContracts} /></div></Field>
@@ -223,6 +259,7 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
           <Button onClick={go} loading={job.busy} icon={<Search className="h-4 w-4" />}>Rechercher</Button>
         </div>
       </div>
+      )}
       <div className="mt-6 space-y-4">
         {job.busy && <JobProgress job={job.job} title="A3 score les offres" expected="20 à 40 s" />}
         {(job.error || searchErr) && <Notice tone="bad">{job.error ?? searchErr}</Notice>}
@@ -241,7 +278,7 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
 
 // ---------------------------------------------------------------- 04 application
 
-function Markdown({ text }: { text: string }) {
+export function Markdown({ text }: { text: string }) {
   const blocks: ReactNode[] = []
   let list: string[] = []
   const flush = () => { if (list.length) { blocks.push(<ul key={blocks.length} className="mb-4 list-disc space-y-1.5 pl-5">{list.map((l, i) => <li key={i}>{l}</li>)}</ul>); list = [] } }
@@ -256,13 +293,14 @@ function Markdown({ text }: { text: string }) {
 }
 
 function UnitRow({ u }: { u: Unit }) {
-  const cls = { kept: 'border-ok-600 bg-white', rewritten: 'border-warn-600 bg-warn-50/60', removed: 'border-bad-600 bg-bad-50/60' }[u.status]
+  const cls = { kept: 'border-ok-600 bg-white', rewritten: 'border-warn-600 bg-warn-50/60', removed: 'border-bad-600 bg-bad-50/60', fallback: 'border-brand-500 bg-brand-50/50' }[u.status]
   return (
     <div className={cx('rounded-r-xl border-l-4 px-4 py-3', cls)}>
       <div className={cx('text-sm', u.status === 'removed' ? 'text-bad-700 line-through' : 'text-ink-900')}>{u.status === 'removed' ? (u.original ?? u.text) : u.text}</div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-500">
         {u.status === 'kept' && <Badge tone="ok">étayée</Badge>}
         {u.status === 'rewritten' && <Badge tone="warn">réécrite depuis le CV</Badge>}
+        {u.status === 'fallback' && <Badge tone="brand">phrase factuelle tirée du profil, vérifiée</Badge>}
         {u.status === 'removed' && <Badge tone="bad">supprimée : non étayée</Badge>}
         {u.p_entail !== null && <span className="font-mono">NLI {u.p_entail.toFixed(2)}</span>}
         {u.qualifiers.length > 0 && <span>qualificatifs absents du CV : {u.qualifiers.join(', ')}</span>}
@@ -278,8 +316,15 @@ function ApplicationView({ profile, row }: { profile: ProfileResult; row: ScoreR
   const [res, setRes] = useState<ApplicationResult | null>(null)
   const [tab, setTab] = useState<'text' | 'check'>('text')
   const [copied, setCopied] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [sendErr, setSendErr] = useState<string | null>(null)
+  const send = async () => {
+    if (!res?.application_id || !window.confirm(`Envoyer cette candidature à ${row.offer.company} ? Le recruteur pourra lire le texte et votre profil.`)) return
+    setSendErr(null)
+    try { await api.post(`/api/applications/${res.application_id}/send`, {}); setSent(true) } catch (e) { setSendErr(e instanceof Error ? e.message : String(e)) }
+  }
   const counts = useMemo(() => ({
-    kept: res?.units.filter(u => u.status === 'kept').length ?? 0,
+    kept: res?.units.filter(u => u.status === 'kept' || u.status === 'fallback').length ?? 0,
     rewritten: res?.units.filter(u => u.status === 'rewritten').length ?? 0,
     removed: res?.units.filter(u => u.status === 'removed').length ?? 0,
   }), [res])
@@ -328,6 +373,15 @@ function ApplicationView({ profile, row }: { profile: ProfileResult; row: ScoreR
             </div>
           )}
           <p className="text-xs text-ink-500">Sur le jeu de test A4, 8,5 % des phrases gardées restaient non étayées : relisez avant d'envoyer.</p>
+          {res.can_send ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/50 p-4">
+              <span className="text-sm text-ink-700">{sent ? 'Candidature envoyée : le recruteur la verra dans son tri. Vous pouvez la retirer dans « Mes données ».' : 'Offre publiée sur TalentMatch : vous pouvez envoyer cette candidature au recruteur.'}</span>
+              {!sent && <Button onClick={send} icon={<Send className="h-4 w-4" />}>Envoyer au recruteur</Button>}
+              {sendErr && <Notice tone="bad">{sendErr}</Notice>}
+            </div>
+          ) : res.offer.url ? (
+            <p className="text-xs text-ink-500">Offre externe : copiez ou téléchargez la candidature, puis postulez sur <a className="font-semibold text-brand-600 underline" href={res.offer.url} target="_blank" rel="noreferrer">la page de l'offre</a>.</p>
+          ) : null}
         </div>
       )}
     </Card>

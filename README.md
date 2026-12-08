@@ -63,14 +63,36 @@ How it works:
 
 ## Application (FastAPI + React)
 
+Every page but the entry and the project presentation needs an account. A candidate sees only their own
+CVs, profiles and applications; a recruiter only their own offers and the applications sent to them; the
+annotation page is for recruiters. Sign up from the app as a candidate or a recruiter. An admin account,
+which sees everything, is created from the command line only:
+
+```powershell
+cd src; ..\.venv\Scripts\python -m service.auth create-admin you@example.org "Your Name"; cd ..
+```
+
+For a presentation, `$env:TALENTMATCH_DEMO = "1"` before starting the server adds two one-click demo
+accounts (candidate, recruiter) to the sign-in page. It is off by default, since anyone who can reach the
+app could then use it without a password.
+
 The entry page lets you choose a space:
-- **Candidat:** A1 profile → A2 offers → A3 fit → A4 verified application.
+- **Candidat:** A1 profile → A2 offers → A3 fit → A4 verified application. Offers published by
+  TalentMatch recruiters appear under **Offres TalentMatch**: the verified application can be **sent** to
+  the recruiter. When the NLI check removes every summary sentence, A4 adds a factual one built from the
+  A1 profile (latest job, offer skills found in the CV), checked by the same NLI.
 - **Recruteur:** A6 inclusive offer → A7 explained ranking. A6 drafts from a short brief (title,
   contract, city, work mode, level, up to 5 skills). The recruiter can also write the whole offer, or
   notes, in the optional **Description** field (up to 6000 characters): A6 keeps every fact from it
   (missions, requirements, tools, pay, benefits), adds none, lays it out as hook, missions, profile and
   conditions, then rewrites the gender-coded sentences. With the field empty the prompt is the one scored
-  on the A6 test; with a description, the result has not been benchmarked.
+  on the A6 test; with a description, the result has not been benchmarked. A drafted offer can be
+  **published**; the A7 ranking then covers the applications received, with or without the 60 demo
+  applicants, and a **blind** mode ranks and summarizes the masked profiles (name, contact details and
+  leave lines removed before A1, as in A8) and hides the names. Each A7 summary has 2 to 3 sentences in CV style: a pronoun subject
+  ("il", "elle", "je", "le candidat") is removed by rule before the NLI check, an unsupported sentence is
+  rewritten once from the CV, and when none survives, the summary falls back to factual sentences from the
+  A1 profile, checked by the same NLI (dev only: 16 pairs, empty summaries 2 → 0, 2-3 kept sentences 7 → 14).
 - **Équité:** A8 live counterfactual test and audit results.
 
 Design and trade-offs are in `docs/architecture-app.md`.
@@ -85,8 +107,13 @@ ollama serve                                            # other terminal; model 
 Open http://localhost:8000 (API docs: /api/docs). For front-end work, `npm run dev` in `frontend/` serves
 on :5173 with `/api` proxied to :8000.
 
-- **Privacy:** an uploaded CV is read from a temporary folder that is deleted right after, and profiles
-  stay in memory for 2 hours.
+- **State:** one SQLite file, `data/app/talentmatch.db` (gitignored, like all of `data/`): accounts,
+  CVs, profiles, offers, applications and cached rankings. The session signing key is created once in
+  `data/app/secret.key`.
+- **Personal data:** a CV is uploaded only with an explicit consent checkbox (the date is stored), kept
+  in `data/app/cvs/` (never served by the web server) for 180 days at most, then purged with its profile
+  and applications by a daily job. **Mes données** lists what is held and deletes the data, or the
+  whole account, at once. CV text is never written to the logs, and nothing leaves the machine.
 - **Demo CVs:** the 60 synthetic applicants of A7 (invented people).
 - **GPU sharing:** the 6 GB GPU holds either the PyTorch models or the LLM. `src/service/engine.py`
   swaps them between steps, and one worker runs the GPU jobs in turn.

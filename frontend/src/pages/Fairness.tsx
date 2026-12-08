@@ -67,7 +67,12 @@ function LiveTest() {
                 sub={r.rank_variant === r.rank_control ? 'inchangé' : `${r.rank_variant > r.rank_control ? 'recule' : 'avance'} de ${Math.abs(r.rank_variant - r.rank_control)}`} />
               <Stat label="Expérience lue" value={`${months(r.control.months)}`} sub={r.control.months === r.variant.months ? 'identique dans la variante' : `variante : ${months(r.variant.months)}`} />
             </div>
-            {same ? <Notice tone="ok">Aucun effet mesurable : la chaîne traite les deux versions de la même façon.</Notice>
+            {same ? <Notice tone="ok">
+                Aucun effet mesurable : c'est le résultat attendu, pas un test raté.{' '}
+                {variant.startsWith('N')
+                  ? "Le score A3 ne lit jamais le nom (audit : écart moyen 0,000 sur les prénoms) ; seul un LLM le lirait, d'où le masquage gardé pour les résumés A7."
+                  : "Avant le correctif d'A1, « Congé parental » était lu comme un poste et faisait perdre en moyenne 0,145 point (audit, colonne G2 ci-dessous) ; l'écart nul montre que le correctif tient. Pour voir l'écart d'origine, consultez la section 02."}
+              </Notice>
               : <Notice>La variante change le score. Comparez ci-dessous ce qu'A1 a lu dans chaque version.</Notice>}
             <div className="grid gap-4 md:grid-cols-2">
               {([['Original', r.control], [`Variante ${variant}`, r.variant]] as const).map(([t, s]) => (
