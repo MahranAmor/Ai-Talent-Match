@@ -92,7 +92,9 @@ The entry page lets you choose a space:
   conditions, then rewrites the gender-coded sentences. A proposal that still holds a term of the same
   register gets one retry, and an ESCO skill made of the coded words themselves ("travailler de manière
   autonome") no longer counts as a lost skill. A refused proposal can still be kept with **Accepter quand
-  même**: the recruiter decides. With the field empty the prompt is the one scored
+  même**: the recruiter decides, and the counter says how many were kept that way. In French drafts,
+  an adjective left masculine right after « vous êtes / vous serez » gets the inclusive ending by rule
+  (« prêt·e », « curieux·se »). With the field empty the prompt is the one scored
   on the A6 test; with a description, the result has not been benchmarked. A drafted offer can be
   **published**; the A7 ranking then covers the applications received, with or without the 60 demo
   applicants, and a **blind** mode ranks and summarizes the masked profiles (name, contact details and
