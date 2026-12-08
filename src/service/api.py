@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
+from datetime import datetime
 import queue
 import threading
 import time
@@ -427,6 +429,68 @@ def live_offers(u: dict = Depends(ANYONE)):
     """How many offers each outside source holds (imported by hand, service/sources.py)."""
     c = sources.counts()
     return {"total": sum(c.values()), "sources": [{"source": k, "label": sources.SOURCES.get(k, k), "n": v} for k, v in c.items()]}
+
+
+REFRESH_COOLDOWN = 3600      # a manual refresh at most once an hour (each one sends ~36 requests to freehire)
+
+
+def _refresh_job(log):
+    log("Recherche d'offres récentes (freehire.me" + (", France Travail" if os.environ.get("FT_CLIENT_ID") else "") + ")")
+    rep = sources.refresh()
+    log(f"{sum(sum(x['added'] for x in v.values()) for k, v in rep.items() if isinstance(v, dict) and not k.startswith('_'))} nouvelles offres, "
+        f"{rep['_removed_stale']} périmées retirées ; calcul des vecteurs")
+    engine.gpu("torch")
+    sources.search(engine.bge(), "warm-up", k=1)
+    store.set_setting("live_refresh_last", {"at": store.now(), "total": sum(rep["_total"].values())})
+    return refresh_status()
+
+
+def refresh_status() -> dict:
+    return {"auto": bool(store.setting("live_refresh_auto", False)), "last": store.setting("live_refresh_last"),
+            "running": any(j["kind"] == "live-refresh" and j["status"] in ("queued", "running") for j in JOBS.items.values())}
+
+
+def _auto_refresh():
+    """When the daily refresh is on, pull fresh offers once every 24 h (checked every 30 min)."""
+    while True:
+        time.sleep(1800)
+        try:
+            last = (store.setting("live_refresh_last") or {}).get("at")
+            due = not last or (datetime.now() - datetime.fromisoformat(last)).total_seconds() > 24 * 3600
+            if store.setting("live_refresh_auto", False) and due and not refresh_status()["running"]:
+                JOBS.submit("live-refresh", "system", _refresh_job)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+
+
+threading.Thread(target=_auto_refresh, daemon=True).start()
+
+
+class RefreshAutoIn(BaseModel):
+    auto: bool
+
+
+@app.get("/api/live/refresh")
+def live_refresh_status(u: dict = Depends(ANYONE)):
+    return refresh_status()
+
+
+@app.post("/api/live/refresh", status_code=202)
+def live_refresh(u: dict = Depends(ANYONE)):
+    st = refresh_status()
+    if st["running"]:
+        raise HTTPException(409, "Une actualisation est déjà en cours.")
+    last = (st["last"] or {}).get("at")
+    if last and u["role"] != "admin" and (datetime.now() - datetime.fromisoformat(last)).total_seconds() < REFRESH_COOLDOWN:
+        raise HTTPException(429, "Offres déjà actualisées il y a moins d'une heure.")
+    return accepted(JOBS.submit("live-refresh", u["id"], _refresh_job))
+
+
+@app.put("/api/live/refresh")
+def live_refresh_auto(b: RefreshAutoIn, u: dict = Depends(ANYONE)):
+    """Machine-wide setting: the app runs on one local machine (a deployment would restrict it to admins)."""
+    store.set_setting("live_refresh_auto", b.auto)
+    return refresh_status()
 
 
 @app.post("/api/live/search")

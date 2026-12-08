@@ -10,11 +10,17 @@ Importers, run by hand (nothing is fetched in the background):
   ..\\.venv\\Scripts\\python -m service.sources apify  FILE.json             # an Apify LinkedIn dataset export
   ..\\.venv\\Scripts\\python -m service.sources folder DIR --company "X"     # PFE book: one PDF/DOCX/TXT per subject
   ..\\.venv\\Scripts\\python -m service.sources france-travail "data scientist" [--n 50]
+  ..\\.venv\\Scripts\\python -m service.sources freehire "data scientist" [--countries tn,fr] [--days 30] [--n 50]
+  ..\\.venv\\Scripts\\python -m service.sources refresh              # every query in REFRESH_QUERIES, then drop stale offers
   ..\\.venv\\Scripts\\python -m service.sources list | purge
 
 France Travail needs a free application on francetravail.io (API "Offres d'emploi v2"); its two keys are
 read from FT_CLIENT_ID and FT_CLIENT_SECRET and never written to a file. Only the keywords are sent.
 Apify runs cost money: run the actor on apify.com yourself and import its JSON export here.
+freehire.me is a free public job API (no key) that aggregates ~50 ATS platforms; only the search words,
+countries and age filter are sent. Its country facet also returns remote offers open to many countries,
+so only offers located in the asked countries, or remote, are kept; closed offers are skipped.
+`refresh` is meant to run once a day (scripts/refresh_offers.bat, Windows Task Scheduler).
 """
 from __future__ import annotations
 
@@ -33,7 +39,15 @@ from offres.schema import JobOffer
 
 from . import store
 
-SOURCES = {"apify": "LinkedIn (export Apify)", "pfe": "Livre de PFE", "france-travail": "France Travail"}
+SOURCES = {"apify": "LinkedIn (export Apify)", "pfe": "Livre de PFE", "france-travail": "France Travail",
+           "freehire": "freehire.me"}
+FREEHIRE = os.environ.get("FREEHIRE_API_URL", "https://freehire.me") + "/api/v1/agent/jobs/search"
+COUNTRY_NAMES = {"tn": ("tunisia", "tunisie"), "fr": ("france",)}
+# Daily refresh: tech roles the corpus already covers, plus other fields it lacks (Kaggle test, 2026-12-08).
+REFRESH_QUERIES = ["data scientist", "data engineer", "machine learning", "software engineer", "développeur",
+                   "devops", "cybersecurity", "business intelligence", "stage PFE", "embedded",
+                   "finance", "comptable", "marketing digital", "ressources humaines", "commercial",
+                   "designer", "chef de projet", "support client"]
 MIN_CHARS = 200
 
 
@@ -139,6 +153,82 @@ def from_france_travail(keywords: str, n: int = 50) -> list[JobOffer]:
     return out
 
 
+def _plain(html_text: str) -> str:
+    import html as _html
+    t = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</h\d>", "\n", html_text or "")
+    t = _html.unescape(re.sub(r"<[^>]+>", " ", t))
+    return re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n\n", t)).strip()
+
+
+def from_freehire(query: str, countries=("tn", "fr"), days: int = 30, n: int = 50) -> list[JobOffer]:
+    out, seen = [], set()
+    for cc in countries:
+        q = urllib.parse.urlencode({"q": query, "limit": min(n, 100), "countries": cc, "posted_within_days": days,
+                                   "description_format": "text"})
+        req = urllib.request.Request(f"{FREEHIRE}?{q}", headers={"Accept": "application/json", "User-Agent": "talentmatch-ai"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            rows = json.load(r).get("data", [])
+        for x in rows:
+            loc = (x.get("location") or "").strip()
+            low = loc.lower()
+            local = any(name in low for name in COUNTRY_NAMES.get(cc, ())) or (cc == "fr" and low in ("fr", "france"))
+            if x.get("closed_at") or not (local or "remote" in low) or x["public_slug"] in seen:
+                continue
+            seen.add(x["public_slug"])
+            title, desc = (x.get("title") or "").strip(), mask_contacts(_plain(x.get("description") or ""))
+            posted = (x.get("posted_at") or "")[:10]
+            out.append(JobOffer(
+                offer_id=_id("freehire", x["public_slug"]), source="freehire",
+                url=x.get("url") or x.get("apply_url") or f"https://freehire.me/jobs/{x['public_slug']}",
+                scraped_on=date.today(), posted_on=date.fromisoformat(posted) if posted else None,
+                title=title, company=(x.get("company") or "").strip(),
+                city=((x.get("cities") or [None])[0] or loc.split(",")[0] or None) if local else "Remote",
+                country=("Tunisia" if cc == "tn" else "France") if local else None,
+                remote=remote(loc, title, desc) if local else "teletravail",
+                contract=contract(title, "", desc), language=language(desc), description=desc,
+                sector=x.get("category"), search_queries=[f"{query}_{cc}"]))
+    return out
+
+
+def _key(o: JobOffer) -> str:
+    """Same offer seen through two sources: same normalised title, company and city."""
+    f = lambda t: re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
+    return f"{f(o.title)}|{f(o.company)}|{f(o.city)}"
+
+
+def refresh(days: int = 30, n: int = 50) -> dict:
+    """Pull every REFRESH_QUERIES search from freehire (and France Travail when its keys are set),
+    drop cross-source duplicates and the offers older than store.LIVE_DAYS."""
+    store.init()
+    have = {_key(o) for o in all_offers()}
+    report = {}
+    for q in REFRESH_QUERIES:
+        try:
+            got = from_freehire(q, days=days, n=n)
+            if os.environ.get("FT_CLIENT_ID") and os.environ.get("FT_CLIENT_SECRET"):
+                got += from_france_travail(q, n)
+        except Exception as e:  # one failing query must not stop the refresh
+            report[q] = f"error: {type(e).__name__}: {e}"
+            continue
+        fresh = []
+        for o in got:
+            k = _key(o)
+            if k not in have or store.one("SELECT id FROM live_offers WHERE id = ?", o.offer_id):
+                have.add(k)
+                fresh.append(o)
+        by_src = {}
+        for o in fresh:
+            by_src.setdefault(o.source, []).append(o)
+        report[q] = {src: add(v, src) for src, v in by_src.items()}
+    cut = (date.today().toordinal() - store.LIVE_DAYS)
+    stale = [o.offer_id for o in all_offers() if (o.posted_on or o.scraped_on).toordinal() < cut]
+    for oid in stale:
+        store.run("DELETE FROM live_offers WHERE id = ?", oid)
+    report["_removed_stale"] = len(stale)
+    report["_total"] = counts()
+    return report
+
+
 # ---------------------------------------------------------------- search
 
 def search(enc, query: str, k: int = 30) -> list[JobOffer]:
@@ -166,7 +256,7 @@ def search(enc, query: str, k: int = 30) -> list[JobOffer]:
 # ---------------------------------------------------------------- CLI
 
 def main(argv: list[str]) -> None:
-    if not argv or argv[0] not in ("apify", "folder", "france-travail", "list", "purge"):
+    if not argv or argv[0] not in ("apify", "folder", "france-travail", "freehire", "refresh", "list", "purge"):
         print(__doc__)
         return
     cmd = argv[0]
@@ -177,6 +267,19 @@ def main(argv: list[str]) -> None:
         store.init()
         store.run("DELETE FROM live_offers")
         print("live offers deleted")
+        return
+    opt = lambda k, d: argv[argv.index(k) + 1] if k in argv else d
+    if cmd == "refresh":
+        print(json.dumps(refresh(int(opt("--days", 30)), int(opt("--n", 50))), ensure_ascii=False, indent=1))
+        if "--no-encode" not in argv:  # compute the new offers' vectors now, not at a candidate's first search
+            from . import engine
+            engine.gpu("torch")
+            search(engine.bge(), "warm-up", k=1)
+            print("vectors ready")
+        return
+    if cmd == "freehire":
+        offers = from_freehire(argv[1], tuple(opt("--countries", "tn,fr").split(",")), int(opt("--days", 30)), int(opt("--n", 50)))
+        print(json.dumps(add(offers, "freehire"), indent=1))
         return
     if cmd == "apify":
         offers, src = from_apify_file(Path(argv[1])), "apify"

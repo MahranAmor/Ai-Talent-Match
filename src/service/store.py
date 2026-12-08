@@ -51,8 +51,18 @@ CREATE TABLE IF NOT EXISTS rankings (
   key TEXT PRIMARY KEY, offer TEXT NOT NULL, ranking TEXT NOT NULL, computed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS live_offers (
   id TEXT PRIMARY KEY, source TEXT NOT NULL, offer TEXT NOT NULL, imported TEXT NOT NULL, dense TEXT);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS app_offer ON applications(offer, status);
 """
+
+
+def setting(key: str, default=None):
+    r = one("SELECT value FROM settings WHERE key = ?", key)
+    return json.loads(r["value"]) if r else default
+
+
+def set_setting(key: str, value) -> None:
+    run("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", key, json.dumps(value, ensure_ascii=False))
 
 
 def now() -> str:

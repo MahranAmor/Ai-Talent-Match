@@ -1,4 +1,4 @@
-import { Briefcase, Copy, Download, ExternalLink, FileText, GraduationCap, History, Search, Send, Sparkles, Upload, UserRound } from 'lucide-react'
+import { Briefcase, Copy, Download, ExternalLink, FileText, GraduationCap, History, RefreshCw, Search, Send, Sparkles, Upload, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Applicant, ApplicationResult, LiveCounts, Offer, ProfileItem, ProfileResult, ScoreRow, SearchHit, Unit } from '../api'
@@ -215,30 +215,79 @@ function OfferCard({ r, onApply, chosen }: { r: ScoreRow; onApply: () => void; c
   )
 }
 
+type RefreshStatus = { auto: boolean; running: boolean; last: { at: string; total: number } | null }
+
+/** Live offers: refresh now, or every day (machine-wide setting), and when it last ran. */
+function LiveRefresh({ onDone }: { onDone: () => void }) {
+  const [st, setSt] = useState<RefreshStatus | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const job = useJob<RefreshStatus>()
+  const load = () => api.get<RefreshStatus>('/api/live/refresh').then(setSt).catch(() => {})
+  useEffect(() => { load() }, [])
+  const now = async () => {
+    setErr(null)
+    const r = await job.run(() => api.post('/api/live/refresh', {}))
+    if (r) { setSt(r); onDone() }
+  }
+  const toggle = async (auto: boolean) => {
+    try { setSt(await api.put<RefreshStatus>('/api/live/refresh', { auto })) } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
+  }
+  const last = st?.last ? new Date(st.last.at).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : null
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
+      <div className="text-sm">
+        <div className="font-semibold text-ink-900">Offres en direct</div>
+        <div className="text-ink-500">{last ? <>Dernière actualisation : {last} · {st?.last?.total} offres</> : <>Jamais actualisées depuis l'application</>}</div>
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-700">
+          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={!!st?.auto} onChange={e => toggle(e.target.checked)} />
+          Actualiser chaque jour automatiquement
+        </label>
+        <Button variant="secondary" onClick={now} loading={job.busy || st?.running} icon={<RefreshCw className="h-4 w-4" />}>Actualiser maintenant</Button>
+      </div>
+      {job.busy && <div className="w-full"><JobProgress job={job.job} title="Recherche d'offres récentes" expected="2 à 6 min" /></div>}
+      {(job.error || err) && <div className="w-full"><Notice tone="bad">{job.error ?? err}</Notice></div>}
+    </div>
+  )
+}
+
 function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoose: (r: ScoreRow) => void; chosen: string | null }) {
   const [countries, setCountries] = useState(['Tunisia'])
   const [contracts, setContracts] = useState<string[]>(profile.student ? ['STAGE'] : [])
   const [remote, setRemote] = useState<string[]>([])
   const [k, setK] = useState(6)
-  const [rows, setRows] = useState<ScoreRow[] | null>(null)
   const [searchErr, setSearchErr] = useState<string | null>(null)
   const [source, setSource] = useState<'corpus' | 'tm' | 'live'>('corpus')
+  // Results per source, kept for this profile in the browser session: switching tabs or reloading shows them again.
+  const cacheKey = `tm-offers-${profile.profile_id}`
+  const [cache, setCache] = useState<Record<string, ScoreRow[]>>(() => {
+    try { return JSON.parse(sessionStorage.getItem(cacheKey) ?? '{}') } catch { return {} }
+  })
+  useEffect(() => { try { sessionStorage.setItem(cacheKey, JSON.stringify(cache)) } catch { /* storage full: keep in memory */ } }, [cache, cacheKey])
+  const rows = cache[source] ?? null
+  const setRows = (r: ScoreRow[] | null, src: string = source) => setCache(c => {
+    const n = { ...c }
+    if (r === null) delete n[src]; else n[src] = r
+    return n
+  })
   const [published, setPublished] = useState<Offer[] | null>(null)
   const [live, setLive] = useState<LiveCounts | null>(null)
   const job = useJob<ScoreRow[]>()
   useEffect(() => { api.get<Offer[]>('/api/offers/published').then(setPublished).catch(() => setPublished([])) }, [])
   useEffect(() => { api.get<LiveCounts>('/api/live/offers').then(setLive).catch(() => setLive({ total: 0, sources: [] })) }, [])
-  useEffect(() => { setRows(null); job.reset() }, [source])  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { job.reset(); setSearchErr(null) }, [source])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = async () => {
-    setRows(null); setSearchErr(null)
+    const src = source
+    setRows(null, src); setSearchErr(null)
     try {
       const ids = source === 'tm' ? (published ?? []).slice(0, 20).map(o => o.id)
         : source === 'live' ? (await api.post<{ offer: Offer }[]>('/api/live/search', { profile_id: profile.profile_id, k })).map(h => h.offer.id)
         : (await api.post<SearchHit[]>('/api/search', { profile_id: profile.profile_id, countries, contracts, remote, k })).map(h => h.offer.id)
-      if (!ids.length) { setRows([]); return }
+      if (!ids.length) { setRows([], src); return }
       const r = await job.run(() => api.post('/api/score', { profile_id: profile.profile_id, offer_ids: ids }))
-      if (r) setRows(r)
+      if (r) setRows(r, src)
     } catch (e) { setSearchErr(e instanceof Error ? e.message : String(e)) }
   }
 
@@ -250,19 +299,20 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
           : "A2 pré-sélectionne parmi 600 offres (BM25 + e5-esco + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)."}
         right={<Segmented value={source} onChange={setSource} options={[{ value: 'corpus', label: 'Offres du corpus' }, { value: 'tm', label: `Offres TalentMatch (${published?.length ?? 0})` },
           { value: 'live', label: `Autres sources (${live?.total ?? 0})` }]} />} />
-      {source === 'live' ? (
+      {source === 'live' ? (<>
+        <LiveRefresh onDone={() => api.get<LiveCounts>('/api/live/offers').then(setLive).catch(() => {})} />
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
           <p className="max-w-2xl text-sm text-ink-700">
             {live?.total
               ? <>Offres importées hors du corpus d'évaluation ({live.sources.map(x => `${x.label} : ${x.n}`).join(' · ')}). BGE-M3 en garde les plus proches de votre profil, puis A3 les score. Pour postuler, suivez le lien de l'offre.</>
-              : <>Aucune offre importée. Un administrateur les ajoute en ligne de commande : export Apify LinkedIn, livre de PFE (un fichier par sujet) ou API France Travail (voir README).</>}
+              : <>Aucune offre importée pour l'instant : cliquez sur « Actualiser maintenant », ou importez un export Apify LinkedIn, un livre de PFE ou l'API France Travail en ligne de commande (voir README).</>}
           </p>
           <div className="flex items-end gap-2">
             <Field label="Offres"><select className={cx(inputCls, 'w-20')} value={k} onChange={e => setK(Number(e.target.value))}>{[3, 6, 8, 10, 15].map(n => <option key={n}>{n}</option>)}</select></Field>
             <Button onClick={go} loading={job.busy} disabled={!live?.total} icon={<Search className="h-4 w-4" />}>Rechercher</Button>
           </div>
         </div>
-      ) : source === 'tm' ? (
+      </>) : source === 'tm' ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
           <p className="text-sm text-ink-700">Offres publiées par les recruteurs de TalentMatch : vous pouvez leur <b>envoyer</b> votre candidature vérifiée.</p>
           <Button onClick={go} loading={job.busy} disabled={!published?.length} icon={<Search className="h-4 w-4" />}>Scorer ces offres</Button>

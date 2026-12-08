@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, LogIn, Sparkles, UserPlus, UserRound } from 'lucide-react'
+import { BriefcaseBusiness, Eye, EyeOff, LogIn, Sparkles, UserPlus, UserRound } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -27,6 +27,7 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [demo, setDemo] = useState(false)
@@ -95,8 +96,14 @@ export default function Login() {
             )}
             <Field label="Adresse e-mail"><input className={inputCls} type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></Field>
             <Field label="Mot de passe" hint={mode === 'register' ? '8 caractères au moins' : undefined}>
-              <input className={inputCls} type="password" required minLength={mode === 'register' ? 8 : 1} value={password} onChange={e => setPassword(e.target.value)}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+              <div className="relative">
+                <input className={cx(inputCls, 'pr-11')} type={showPw ? 'text' : 'password'} required minLength={mode === 'register' ? 8 : 1} value={password} onChange={e => setPassword(e.target.value)}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+                <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} title={showPw ? 'Masquer' : 'Afficher'}
+                  className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-xl text-ink-500 transition hover:text-brand-600 focus:outline-none focus-visible:text-brand-600">
+                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </Field>
             {err && <Notice tone="bad">{err}</Notice>}
             <Button type="submit" loading={busy} className="w-full" icon={mode === 'login' ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}>

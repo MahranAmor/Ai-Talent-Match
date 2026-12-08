@@ -101,6 +101,8 @@ export const api = {
   get: <T,>(path: string) => http<T>(path),
   post: <T,>(path: string, body: unknown) =>
     http<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  put: <T,>(path: string, body: unknown) =>
+    http<T>(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   form: <T,>(path: string, body: FormData) => http<T>(path, { method: 'POST', body }),
   del: <T,>(path: string) => http<T>(path, { method: 'DELETE' }),
 }

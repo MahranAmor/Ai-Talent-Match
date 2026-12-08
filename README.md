@@ -111,13 +111,17 @@ The entry page lets you choose a space:
 **Outside offer sources.** The 600-offer corpus is a frozen snapshot that every evaluation used; it is
 never changed. Other offers are imported by hand into a separate `live_offers` table (ids `live-…`,
 expired after 60 days), and candidates search them under **Autres sources**: BGE-M3 keeps the closest,
-then A3 scores them. To apply, the candidate follows the offer's link.
+then A3 scores them. To apply, the candidate follows the offer's link. Since 2026-12-08 they are also
+fetched live from freehire.me (free, no key), from the app ("Actualiser maintenant", or every day) or with
+`refresh`; details in [docs/CHANGES-2026-12-08-adam.md](docs/CHANGES-2026-12-08-adam.md).
 
 ```powershell
 cd src
 ..\.venv\Scripts\python -m service.sources apify export.json                  # Apify LinkedIn dataset export
 ..\.venv\Scripts\python -m service.sources folder D:\livre_pfe --company "X"  # one PDF/DOCX/TXT per PFE subject
 ..\.venv\Scripts\python -m service.sources france-travail "data scientist"    # needs FT_CLIENT_ID, FT_CLIENT_SECRET
+..\.venv\Scripts\python -m service.sources freehire "data scientist"          # freehire.me, Tunisia + France + remote
+..\.venv\Scripts\python -m service.sources refresh                            # 18 searches, drop stale, encode
 ..\.venv\Scripts\python -m service.sources list
 cd ..
 ```
