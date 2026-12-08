@@ -51,13 +51,14 @@ function RewriteView({ items: items0, summary: summary0, finalText: text0, label
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
   }
   const acc = items.filter(i => i.accepted).length
+  const forced = items.filter(i => i.forced).length
   const dd = summary.after.density - summary.before.density
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Termes « agentiques »" value={`${summary.before.agentic} → ${summary.after.agentic}`} tone={summary.after.agentic < summary.before.agentic ? 'ok' : undefined} />
         <Stat label="Densité / 1 000 mots" value={summary.after.density.toFixed(1)} sub={`${dd <= 0 ? '' : '+'}${dd.toFixed(1)} par rapport à l'original`} tone={dd < 0 ? 'ok' : undefined} />
-        <Stat label="Propositions acceptées" value={`${acc} / ${items.length}`} sub="sens, compétences et langue contrôlés" />
+        <Stat label="Propositions acceptées" value={`${acc} / ${items.length}`} sub={forced ? `dont ${forced} acceptée(s) par vous malgré le contrôle` : 'sens, compétences et langue contrôlés'} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-line bg-surface p-5">
