@@ -80,12 +80,19 @@ The entry page lets you choose a space:
 - **Candidat:** A1 profile → A2 offers → A3 fit → A4 verified application. Offers published by
   TalentMatch recruiters appear under **Offres TalentMatch**: the verified application can be **sent** to
   the recruiter. When the NLI check removes every summary sentence, A4 adds a factual one built from the
-  A1 profile (latest job, offer skills found in the CV), checked by the same NLI.
+  A1 profile (latest job, offer skills found in the CV), checked by the same NLI. The letter opens with a
+  subject line naming the offer; its first paragraph must tie a mission or skill of the offer to a CV fact
+  (free motivation that the CV cannot back was removed by the NLI check, which left letters generic), and
+  a letter left with fewer than 2 sentences gets first-person factual ones, NLI-checked. Offers imported from
+  outside sources appear under **Autres sources** (see below).
 - **Recruteur:** A6 inclusive offer → A7 explained ranking. A6 drafts from a short brief (title,
   contract, city, work mode, level, up to 5 skills). The recruiter can also write the whole offer, or
   notes, in the optional **Description** field (up to 6000 characters): A6 keeps every fact from it
   (missions, requirements, tools, pay, benefits), adds none, lays it out as hook, missions, profile and
-  conditions, then rewrites the gender-coded sentences. With the field empty the prompt is the one scored
+  conditions, then rewrites the gender-coded sentences. A proposal that still holds a term of the same
+  register gets one retry, and an ESCO skill made of the coded words themselves ("travailler de manière
+  autonome") no longer counts as a lost skill. A refused proposal can still be kept with **Accepter quand
+  même**: the recruiter decides. With the field empty the prompt is the one scored
   on the A6 test; with a description, the result has not been benchmarked. A drafted offer can be
   **published**; the A7 ranking then covers the applications received, with or without the 60 demo
   applicants, and a **blind** mode ranks and summarizes the masked profiles (name, contact details and
@@ -93,7 +100,29 @@ The entry page lets you choose a space:
   ("il", "elle", "je", "le candidat") is removed by rule before the NLI check, an unsupported sentence is
   rewritten once from the CV, and when none survives, the summary falls back to factual sentences from the
   A1 profile, checked by the same NLI (dev only: 16 pairs, empty summaries 2 → 0, 2-3 kept sentences 7 → 14).
-- **Équité:** A8 live counterfactual test and audit results.
+- **Équité:** A8 live counterfactual test and audit results. **Les six variantes d'un coup** audits one
+  applicant, at any rank, on all six variants in one job. A1 now removes a leave heading ("Congé
+  parental", sabbatical) before reading the CV, so it cannot shift the skills read nearby; on the dev
+  audit (10 CVs × 4 offers, ranks 1 to 59), G2 and G3 now give the same profile as G1 for 10 of 10 CVs
+  (was 8), and the 60 applicants' profiles are unchanged.
+
+**Outside offer sources.** The 600-offer corpus is a frozen snapshot that every evaluation used; it is
+never changed. Other offers are imported by hand into a separate `live_offers` table (ids `live-…`,
+expired after 60 days), and candidates search them under **Autres sources**: BGE-M3 keeps the closest,
+then A3 scores them. To apply, the candidate follows the offer's link.
+
+```powershell
+cd src
+..\.venv\Scripts\python -m service.sources apify export.json                  # Apify LinkedIn dataset export
+..\.venv\Scripts\python -m service.sources folder D:\livre_pfe --company "X"  # one PDF/DOCX/TXT per PFE subject
+..\.venv\Scripts\python -m service.sources france-travail "data scientist"    # needs FT_CLIENT_ID, FT_CLIENT_SECRET
+..\.venv\Scripts\python -m service.sources list
+cd ..
+```
+
+Apify runs are paid: run the LinkedIn jobs actor on apify.com and import its JSON export. France Travail
+needs a free application on francetravail.io (API "Offres d'emploi v2"); its keys are read from the
+environment only, and only the keywords are sent.
 
 Design and trade-offs are in `docs/architecture-app.md`.
 

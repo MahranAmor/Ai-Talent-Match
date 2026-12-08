@@ -86,3 +86,20 @@ def test_gap_entry_before_wrapped_header_and_mask_removes_it():
     _consistent(masked)
     assert dropped == {"name": 1, "contact": 1, "leave": 1}
     assert "Congé parental" not in masked.text and "Mejri" not in masked.text and "@" not in masked.text
+
+
+def test_drop_leave_lines_before_reading():
+    """A1 removes a leave heading before reading (A8 dev audit 2026-12-08: its presence shifted the NER
+    context); a description sentence that mentions a leave stays."""
+    from profileur.profile import drop_leave_lines
+    cv = CV[:6] + ["Congé parental\tJuil. 2023 – Janv. 2024",
+                   "Retour après un congé parental, j'ai repris la migration du lakehouse vers Iceberg et formé deux juniors."] + CV[6:]
+    d = drop_leave_lines(_doc(cv, links=[("github.com/EmnaMejri", "https://github.com/EmnaMejri")]))
+    _consistent(d)
+    texts = [ln.text for ln in d.lines]
+    assert "Congé parental\tJuil. 2023 – Janv. 2024" not in texts
+    assert any(t.startswith("Retour après un congé parental") for t in texts)
+    assert len(texts) == len(cv) - 1
+    assert d.text[d.links[0].start:d.links[0].end] == "github.com/EmnaMejri"
+    same = _doc(CV)
+    assert drop_leave_lines(same) is same

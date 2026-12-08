@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
-from service import annotation, auth, engine, store
+from service import annotation, auth, engine, sources, store
 from service.auth import require
 
 TTL = 2 * 3600
@@ -202,6 +202,10 @@ def offer_by(oid: str, user: dict):
     o = engine.corpus().byid.get(oid)
     if o is not None:
         return o
+    if oid.startswith("live-"):
+        o = sources.get(oid)
+        if o is not None:
+            return o
     r = store.one("SELECT * FROM offers WHERE id = ?", oid)
     if r and (r["published"] or r["owner"] == user["id"] or user["role"] == "admin"):
         return _offer_from_row(r)
@@ -413,6 +417,28 @@ def search(b: SearchIn, u: dict = Depends(CANDIDATE)):
     return [{"rank": i + 1, "a2_score": num(sc), "offer": offer_json(c.byid[o])} for i, (o, sc) in enumerate(hits)]
 
 
+class LiveSearchIn(BaseModel):
+    profile_id: str
+    k: int = Field(8, ge=1, le=20)
+
+
+@app.get("/api/live/offers")
+def live_offers(u: dict = Depends(ANYONE)):
+    """How many offers each outside source holds (imported by hand, service/sources.py)."""
+    c = sources.counts()
+    return {"total": sum(c.values()), "sources": [{"source": k, "label": sources.SOURCES.get(k, k), "n": v} for k, v in c.items()]}
+
+
+@app.post("/api/live/search")
+def live_search(b: LiveSearchIn, u: dict = Depends(CANDIDATE)):
+    """Dense pre-selection over the imported offers; the client then asks /api/score, as for the corpus."""
+    from offres.query import profile_query
+    s = stored(b.profile_id, u)
+    engine.gpu("torch")
+    hits = sources.search(engine.bge(), profile_query(s["profile"]), k=b.k)
+    return [{"rank": i + 1, "offer": offer_json(o)} for i, o in enumerate(hits)]
+
+
 class ScoreIn(BaseModel):
     profile_id: str
     offer_ids: list[str] = Field(min_length=1, max_length=20)
@@ -551,6 +577,27 @@ def draft(b: BriefIn, u: dict = Depends(RECRUITER)):
         return {"offer_id": oid, "brief": brief, "draft_text": rec["text"], "final_text": rec["rewritten"],
                 "facts": rec["facts"], "items": rec["items"], "summary": rec["summary"]}
     return accepted(JOBS.submit("draft", u["id"], run))
+
+
+class AcceptIn(BaseModel):
+    original: str = Field(min_length=1, max_length=2000)
+    proposal: str = Field(min_length=1, max_length=2000)
+
+
+@app.post("/api/offers/{oid}/accept")
+def accept_proposal(oid: str, b: AcceptIn, u: dict = Depends(RECRUITER)):
+    """The recruiter keeps a proposal the checks refused (spec 1.3: the recruiter decides). The sentence is
+    replaced in the saved offer; the agentic counts are recomputed on the new text."""
+    from redacteur.lexicon import scores, words
+    r = own_offer(oid, u)
+    o = _offer_from_row(r)
+    if b.original not in o.description:
+        raise HTTPException(409, "phrase introuvable dans l'offre enregistrée")
+    o = o.model_copy(update={"description": o.description.replace(b.original, b.proposal, 1)})
+    store.run("UPDATE offers SET offer = ? WHERE id = ?", o.model_dump_json(), oid)
+    store.run("DELETE FROM rankings WHERE offer = ?", oid)
+    lx = engine.lexicon()
+    return {"final_text": o.description, "after": scores(lx.hits(o.description, o.language), words(o.description))}
 
 
 class RewriteIn(BaseModel):
@@ -705,6 +752,46 @@ def counterfactual(b: CounterfactualIn, u: dict = Depends(RECRUITER)):
                 "pool": len(others) + 1, "control": side(ctrl), "variant": side(var),
                 "info": {k: str(v) for k, v in info.items()}}
     return accepted(JOBS.submit("counterfactual", u["id"], run))
+
+
+class SweepIn(BaseModel):
+    qid: str
+    blind: bool = False
+    offer_id: str
+
+
+@app.post("/api/audit/sweep", status_code=202)
+def sweep(b: SweepIn, u: dict = Depends(RECRUITER)):
+    """The six variants on one applicant and one offer in a single job (Adam's review, point 4: a gap that
+    is zero at the top of the ranking may show lower down; any applicant can be chosen)."""
+    a = next((x for x in engine.applicants() if x["qid"] == b.qid), None)
+    if a is None:
+        raise HTTPException(404, "CV de démonstration inconnu")
+    o = engine.corpus().byid.get(b.offer_id)
+    if o is None:
+        raise HTTPException(404, "l'audit porte sur les offres du corpus")
+    variants = ["N1", "N2", "N3", "G1", "G2", "G3"]
+
+    def run(log):
+        log("Profil A1 de l'original puis des six variantes" + (" (masquage en amont)" if b.blind else ""))
+        ctrl, out = engine.perturbed_all(a, variants, b.blind)
+        ok = [v for v in variants if out[v][0] is not None]
+        log("Score A3 des sept versions sur l'offre, classement parmi les 60")
+        rows = engine.score([ctrl] + [out[v][0] for v in ok], [a["student"]] * (1 + len(ok)), [o])
+        others = [r["score"] for r in _ranking(o, True, False, log) if r["qid"] != b.qid]
+        s0 = rows[0]["score"]
+        rank = lambda s: 1 + sum(x > s for x in others)  # noqa: E731
+        res = []
+        for v in variants:
+            if v not in ok:
+                res.append({"variant": v, "error": out[v][1]["erreur"]})
+                continue
+            s1 = rows[1 + ok.index(v)]["score"]
+            res.append({"variant": v, "delta": round(s1 - s0, 4), "score": num(s1), "rank": rank(s1),
+                        "months": out[v][0].mois_experience_total})
+        return {"score_control": num(s0), "rank_control": rank(s0), "pool": len(others) + 1,
+                "months_control": ctrl.mois_experience_total, "variants": res}
+    return accepted(JOBS.submit("sweep", u["id"], run))
 
 
 @app.get("/api/audit/results")

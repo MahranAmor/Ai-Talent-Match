@@ -22,6 +22,7 @@ APP = DATA / "app"
 DB = APP / "talentmatch.db"
 CVS = APP / "cvs"
 RETENTION_DAYS = 180
+LIVE_DAYS = 60          # imported external offers (service.sources) are stale after two months
 _lock = threading.RLock()
 
 SCHEMA = """
@@ -48,6 +49,8 @@ CREATE TABLE IF NOT EXISTS applications (
   created TEXT NOT NULL, sent TEXT);
 CREATE TABLE IF NOT EXISTS rankings (
   key TEXT PRIMARY KEY, offer TEXT NOT NULL, ranking TEXT NOT NULL, computed TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS live_offers (
+  id TEXT PRIMARY KEY, source TEXT NOT NULL, offer TEXT NOT NULL, imported TEXT NOT NULL, dense TEXT);
 CREATE INDEX IF NOT EXISTS app_offer ON applications(offer, status);
 """
 
@@ -131,6 +134,8 @@ def purge_expired(days: int = RETENTION_DAYS) -> int:
             con.execute("DELETE FROM cvs WHERE id = ?", (r["id"],))
         if old:
             con.execute("DELETE FROM rankings")
+        live_cut = (datetime.now() - timedelta(days=LIVE_DAYS)).isoformat(timespec="seconds")
+        con.execute("DELETE FROM live_offers WHERE imported < ?", (live_cut,))
     for r in old:
         Path(r["path"]).unlink(missing_ok=True)
     return len(old)

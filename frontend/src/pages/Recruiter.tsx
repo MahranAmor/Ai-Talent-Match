@@ -1,7 +1,7 @@
 import { ArrowRight, EyeOff, FileText, Globe, Inbox, ListOrdered, PenLine, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import type { ApplicationResult, DraftResult, Offer, RankingResult, RankRow, RewriteItem, RewriteResult, RewriteSummary, SummaryResult } from '../api'
+import type { ApplicationResult, Density, DraftResult, Offer, RankingResult, RankRow, RewriteItem, RewriteResult, RewriteSummary, SummaryResult } from '../api'
 import { api, CONTRACT, DOMAIN, LEVEL, months, REMOTE, useFetch, useJob } from '../api'
 import { Markdown } from './Candidate'
 import Fairness from './Fairness'
@@ -28,7 +28,28 @@ function OfferText({ text }: { text: string }) {
   )
 }
 
-function RewriteView({ items, summary, finalText, label }: { items: RewriteItem[]; summary: RewriteSummary; finalText: string; label: string }) {
+function RewriteView({ items: items0, summary: summary0, finalText: text0, label, offerId }: { items: RewriteItem[]; summary: RewriteSummary; finalText: string; label: string; offerId?: string }) {
+  // the recruiter may keep a proposal the checks refused (spec 1.3: the recruiter decides)
+  const [items, setItems] = useState(items0)
+  const [summary, setSummary] = useState(summary0)
+  const [finalText, setFinalText] = useState(text0)
+  const [err, setErr] = useState<string | null>(null)
+  const keep = async (i: number) => {
+    const it = items[i]
+    setErr(null)
+    try {
+      if (offerId) {
+        const r = await api.post<{ final_text: string; after: Density }>(`/api/offers/${offerId}/accept`, { original: it.original, proposal: it.proposal })
+        setFinalText(r.final_text); setSummary({ ...summary, after: r.after })
+      } else {
+        const gone = it.terms.length - (it.terms_after?.length ?? 0)
+        const ag = Math.max(0, summary.after.agentic - gone)
+        setFinalText(finalText.replace(it.original, it.proposal))
+        setSummary({ ...summary, after: { ...summary.after, agentic: ag, density: summary.words_after ? 1000 * ag / summary.words_after : 0 } })
+      }
+      setItems(items.map((x, j) => j === i ? { ...x, accepted: true, forced: true } : x))
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
+  }
   const acc = items.filter(i => i.accepted).length
   const dd = summary.after.density - summary.before.density
   return (
@@ -46,15 +67,17 @@ function RewriteView({ items, summary, finalText, label }: { items: RewriteItem[
         <div>
           <div className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-500">Phrase par phrase</div>
           {!items.length && <Notice tone="ok">Aucun terme genré détecté : rien à réécrire.</Notice>}
+          {err && <Notice tone="bad">{err}</Notice>}
           <div className="space-y-3">
             {items.map((it, i) => (
               <div key={i} className="rounded-xl border border-line bg-white p-4 text-sm">
                 <div className="text-ink-500 line-through decoration-bad-600/50"><Highlight text={it.original} terms={it.terms} /></div>
                 <div className={cx('mt-1.5', it.accepted ? 'text-ok-700' : 'text-ink-500')}>{it.proposal || '—'}</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {it.accepted ? <Badge tone="ok">acceptée</Badge> : <Badge tone="bad">refusée : {it.reasons.map(r => REASON[r.split(':')[0]] ?? r).join(', ')}</Badge>}
+                  {it.forced ? <Badge tone="warn">acceptée par vous</Badge> : it.accepted ? <Badge tone="ok">acceptée</Badge> : <Badge tone="bad">refusée : {it.reasons.map(r => REASON[r.split(':')[0]] ?? r).join(', ')}</Badge>}
                   {it.p_fwd !== null && <Badge tone="neutral">NLI {it.p_fwd.toFixed(2)}</Badge>}
                   <Chips items={it.terms} tone="warn" />
+                  {!it.accepted && it.proposal && <button onClick={() => keep(i)} className="ml-auto rounded-lg border border-line px-2 py-0.5 text-xs font-semibold text-brand-600 hover:border-brand-200 hover:bg-brand-50">Accepter quand même</button>}
                 </div>
               </div>
             ))}
@@ -161,7 +184,7 @@ function Writer({ onUse, onSaved }: { onUse: (id: string, title: string) => void
                 <div className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-500">Faits du brief présents dans l'offre finale</div>
                 <div className="flex flex-wrap gap-1.5">{d.facts.map((f, i) => <Badge key={i} tone={f.ok ? 'ok' : 'bad'}>{FACT[f.fact]} : {f.value}</Badge>)}</div>
               </div>
-              <RewriteView items={d.items} summary={d.summary} finalText={d.final_text} label="Offre finale, après réécriture" />
+              <RewriteView key={d.offer_id} items={d.items} summary={d.summary} finalText={d.final_text} label="Offre finale, après réécriture" offerId={d.offer_id} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2"><Globe className="h-4 w-4 text-brand-600" /><PublishToggle id={d.offer_id} published={pub} onChange={o => { setPub(!!o.published); onSaved() }} /></div>
                 <Button onClick={() => onUse(d.offer_id, String(d.brief.title))} icon={<ArrowRight className="h-4 w-4" />}>Trier les candidats pour cette offre</Button>
@@ -184,7 +207,7 @@ function Writer({ onUse, onSaved }: { onUse: (id: string, title: string) => void
           <div className="flex justify-end"><Button onClick={runRewrite} loading={rw.busy} disabled={text.trim().length < 20} icon={<Sparkles className="h-4 w-4" />}>Réécrire de façon inclusive</Button></div>
           {rw.busy && <JobProgress job={rw.job} title="A6 réécrit l'offre" expected="30 s à 2 min" />}
           {rw.error && <Notice tone="bad">{rw.error}</Notice>}
-          {r && <div className="border-t border-line pt-5"><RewriteView items={r.items} summary={r.summary} finalText={r.final_text} label="Texte réécrit" /></div>}
+          {r && <div className="border-t border-line pt-5"><RewriteView key={r.original + r.final_text} items={r.items} summary={r.summary} finalText={r.final_text} label="Texte réécrit" /></div>}
         </div>
       )}
     </Card>

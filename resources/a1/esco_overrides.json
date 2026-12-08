@@ -1,0 +1,9 @@
+{
+ "_doc": "Stage 4 overrides, checked before any ESCO match (profileur.link_esco). 'nil': terms ESCO 1.2 does not hold, which the dense search otherwise forced onto a look-alike (LLMs -> learning management systems, Transformers -> electrical machines, LSTM, Dense Retrieval -> repossession); they stay as raw skills, hors_taxonomie. 'alias': a mention ESCO holds under another label. Set 2026-12-08 on the real DEV CVs (data/esco/eval/cv_link_gold.json answers) after Adam's review, point 5; the TechWolf sets have none of these mentions.",
+ "nil": ["llm", "llms", "large language model", "large language models", "lstm", "transformer", "transformers",
+         "dense retrieval", "rag", "retrieval-augmented generation", "langchain", "langgraph", "prompt engineering",
+         "agentic ai", "ai agents", "multi-agent", "multi-agent systems", "cnn", "rnn", "gan", "bert", "gpt", "yolo",
+         "prediction metrics", "classification", "preprocessing", "machine", "computer", "numerique", "modelisation",
+         "vector database", "embeddings", "fine-tuning"],
+ "alias": {"autonomie": "http://data.europa.eu/esco/skill/c29aa9d2-4da8-4bdd-831c-8d4a2fb51730"}
+}

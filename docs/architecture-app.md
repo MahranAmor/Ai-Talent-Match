@@ -66,15 +66,18 @@ The Streamlit app (`app/`) stays as a fallback and calls the same `service.engin
 | `POST /api/applications` | `{profile_id, offer_id}` | job → units with verification status, text | queued |
 | `POST /api/offers/draft` | brief | job → draft, rewrite items, facts, density | queued |
 | `POST /api/offers/rewrite` | `{text, lang}` | job → rewrite items, density | queued |
+| `POST /api/offers/{id}/accept` | `{original, proposal}` | keeps a refused A6 proposal in the saved offer, new density | sync |
 | `POST /api/rankings` | `{offer_id}` or `{offer: {title, text, …}}` | job → 60 ranked applicants | queued |
 | `POST /api/summaries` | `{qid, offer_id \| offer}` | job → verified summary | queued |
 | `POST /api/audit/counterfactual` | `{qid, variant, blind, offer_id}` | job → Δ score, ranks, both queries | queued |
+| `POST /api/audit/sweep` | `{qid, blind, offer_id}` | job → the six variants on one applicant: Δ, rank, months | queued |
 | `GET /api/audit/results` | | the A8 test tables (reports/a8.md) | sync |
 | `GET /api/jobs/{id}` | | `{status, log[], result, error}` | sync |
 | `POST /api/auth/{register,login,logout}`, `GET /api/auth/me` | `{email, password, name, role}` | the user (session cookie) | sync |
 | `GET`, `DELETE /api/me/data` | `?account=true` | what is held / counts deleted | sync |
 | `GET /api/profiles`, `GET`, `DELETE /api/profiles/{id}` | | the user's profiles | sync |
 | `GET /api/offers/published`, `GET /api/offers/mine` | | TalentMatch offers | sync |
+| `GET /api/live/offers`, `POST /api/live/search` | `{profile_id, k}` | imported outside offers: counts; BGE-M3 pre-selection (then `/api/score`) | sync |
 | `POST /api/offers/{id}/publish`, `DELETE /api/offers/{id}` | `{published}` | the offer | sync |
 | `POST /api/applications/{id}/send`, `GET`, `DELETE /api/applications/{id}` | | the application | sync |
 | `GET /api/recruiter/applications` | | applications sent to the recruiter's offers | sync |

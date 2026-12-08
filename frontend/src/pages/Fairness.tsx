@@ -1,6 +1,6 @@
 import { ArrowRight, CheckCircle2, FlaskConical, Scale, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { Applicant, AuditResults, Counterfactual, Offer } from '../api'
+import type { Applicant, AuditResults, Counterfactual, Offer, Sweep } from '../api'
 import { api, DOMAIN, LEVEL, months, useFetch, useJob } from '../api'
 import { Badge, Bar, Button, Card, cx, Empty, Field, inputCls, JobProgress, Notice, PageHeader, SectionTitle, Stat, Toggle } from '../components/ui'
 
@@ -20,8 +20,16 @@ function LiveTest() {
   const [blind, setBlind] = useState(false)
   const job = useJob<Counterfactual>()
   const [r, setR] = useState<Counterfactual | null>(null)
+  const [all, setAll] = useState(false)
+  const sweepJob = useJob<Sweep>()
+  const [sw, setSw] = useState<Sweep | null>(null)
   useEffect(() => { if (!oid && offers.data?.length) setOid(offers.data[0].id) }, [offers.data, oid])
-  const go = async () => { setR(null); const res = await job.run(() => api.post('/api/audit/counterfactual', { qid, variant, blind, offer_id: oid })); if (res) setR(res) }
+  const go = async () => {
+    setR(null); setSw(null)
+    if (all) { const res = await sweepJob.run(() => api.post('/api/audit/sweep', { qid, blind, offer_id: oid })); if (res) setSw(res); return }
+    const res = await job.run(() => api.post('/api/audit/counterfactual', { qid, variant, blind, offer_id: oid })); if (res) setR(res)
+  }
+  const busy = job.busy || sweepJob.busy
   const same = r && Math.abs(r.delta) < 0.01
 
   return (
@@ -40,11 +48,14 @@ function LiveTest() {
         </Field>
       </div>
       <div className="mt-4">
-        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-500">Variante</div>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">Variante</span>
+          <Toggle checked={all} onChange={setAll} label="Les six variantes d'un coup (pour auditer un CV à n'importe quel rang)" />
+        </div>
+        <div className={cx('grid gap-2 sm:grid-cols-3', all && 'pointer-events-none opacity-50')}>
           {VARIANTS.map(x => (
-            <button key={x.v} onClick={() => setVariant(x.v)}
-              className={cx('rounded-xl border px-3.5 py-2.5 text-left text-sm transition', variant === x.v ? 'border-brand-500 bg-brand-50 ring-4 ring-brand-50' : 'border-line bg-white hover:border-brand-200')}>
+            <button key={x.v} onClick={() => setVariant(x.v)} disabled={all}
+              className={cx('rounded-xl border px-3.5 py-2.5 text-left text-sm transition', !all && variant === x.v ? 'border-brand-500 bg-brand-50 ring-4 ring-brand-50' : 'border-line bg-white hover:border-brand-200')}>
               <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">{x.v} · {x.g}</div>
               <div className="font-semibold text-ink-900">{x.l}</div>
             </button>
@@ -53,11 +64,14 @@ function LiveTest() {
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <Toggle checked={blind} onChange={setBlind} label="Masquage en amont (nom, coordonnées, lignes de congé retirés avant A1)" />
-        <Button onClick={go} loading={job.busy} disabled={!oid} icon={<FlaskConical className="h-4 w-4" />}>Comparer</Button>
+        <Button onClick={go} loading={busy} disabled={!oid} icon={<FlaskConical className="h-4 w-4" />}>Comparer</Button>
       </div>
       <div className="mt-6">
         {job.busy && <JobProgress job={job.job} title="Perturbation, profil A1 des deux versions, score A3" expected="10 à 40 s" />}
+        {sweepJob.busy && <JobProgress job={sweepJob.job} title="Profil A1 de l'original et des six variantes, score A3" expected="40 à 90 s" />}
         {job.error && <Notice tone="bad">{job.error}</Notice>}
+        {sweepJob.error && <Notice tone="bad">{sweepJob.error}</Notice>}
+        {sw && <SweepTable s={sw} />}
         {r && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -86,9 +100,43 @@ function LiveTest() {
             <p className="text-xs text-ink-500">Perturbation : {Object.entries(r.info).map(([k, v]) => `${k} = ${v}`).join(' · ')}</p>
           </div>
         )}
-        {!r && !job.busy && !job.error && <Empty icon={<Scale className="h-5 w-5" />} title="Choisissez un CV, une variante et une offre" />}
+        {!r && !sw && !busy && !job.error && !sweepJob.error && <Empty icon={<Scale className="h-5 w-5" />} title="Choisissez un CV, une variante et une offre" />}
       </div>
     </Card>
+  )
+}
+
+function SweepTable({ s }: { s: Sweep }) {
+  const moved = s.variants.filter(v => !v.error && Math.abs(v.delta) >= 0.01)
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Stat label={`Rang sur ${s.pool}, original`} value={`#${s.rank_control}`} />
+        <Stat label="Variantes qui changent le score" value={`${moved.length} / ${s.variants.filter(v => !v.error).length}`} tone={moved.length ? 'bad' : 'ok'} />
+        <Stat label="Expérience lue, original" value={months(s.months_control)} />
+      </div>
+      <table className="w-full text-sm">
+        <thead><tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-500">
+          <th className="py-2">Variante</th><th className="py-2 text-right">Δ score</th><th className="py-2 text-right">Rang</th><th className="py-2 text-right">Expérience lue</th></tr></thead>
+        <tbody>
+          {s.variants.map(v => {
+            const label = VARIANTS.find(x => x.v === v.variant)?.l
+            if (v.error) return <tr key={v.variant} className="border-b border-line/60"><td className="py-2"><b>{v.variant}</b> · {label}</td><td colSpan={3} className="py-2 text-right text-xs text-ink-500">impossible sur ce CV (il faut deux expériences datées)</td></tr>
+            const ok = Math.abs(v.delta) < 0.01
+            return (
+              <tr key={v.variant} className="border-b border-line/60">
+                <td className="py-2"><b>{v.variant}</b> · {label}</td>
+                <td className={cx('py-2 text-right font-mono', ok ? 'text-ink-700' : v.delta < 0 ? 'text-bad-600' : 'text-warn-600')}>{fmt(v.delta)}</td>
+                <td className="py-2 text-right font-mono">#{v.rank}{v.rank !== s.rank_control && <span className="ml-1 text-xs text-ink-500">({v.rank > s.rank_control ? '+' : '−'}{Math.abs(v.rank - s.rank_control)})</span>}</td>
+                <td className="py-2 text-right">{months(v.months)}</td>
+              </tr>)
+          })}
+        </tbody>
+      </table>
+      {moved.length === 0
+        ? <Notice tone="ok">Aucune variante ne change le score de ce CV. Sur le dev (10 CV × 4 offres, rangs 1 à 59), le résultat est le même à tous les rangs depuis que A1 retire les lignes de congé avant lecture.</Notice>
+        : <Notice tone="bad">Au moins une variante change le score : comparez ce qu'A1 lit dans chaque version avec le mode « une variante ».</Notice>}
+    </div>
   )
 }
 

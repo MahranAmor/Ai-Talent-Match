@@ -156,15 +156,16 @@ def generate(job: dict, condition: str, seed: int = 42) -> Application:
                        units=units, raw=raw, seconds=time.time() - t0, parse_ok=ok)
 
 
-def render(app: Application, name: str = "") -> str:
-    """The application as the candidate would read it (removed units left out)."""
+def render(app: Application, name: str = "", subject: str = "") -> str:
+    """The application as the candidate would read it (removed units left out). `subject`: a fixed line
+    naming the offer, above the greeting (a template line like the greeting, so not a verified unit)."""
     hello, bye = TEMPLATE[app.lang]
     kept = app.kept()
     out = ["## Résumé" if app.lang == "fr" else "## Summary", " ".join(u.texte for u in kept if u.section == "resume"),
            "", "## Expériences" if app.lang == "fr" else "## Experience"]
     for g in sorted({u.group for u in kept if u.section == "experience"}):
         out += [f"- {u.texte}" for u in kept if u.section == "experience" and u.group == g] + [""]
-    out += ["## Lettre" if app.lang == "fr" else "## Letter", hello, ""]
+    out += ["## Lettre" if app.lang == "fr" else "## Letter"] + ([subject, ""] if subject else []) + [hello, ""]
     for g in sorted({u.group for u in kept if u.section == "lettre"}):
         out += [" ".join(u.texte for u in kept if u.section == "lettre" and u.group == g), ""]
     return "\n".join(out + [bye, name])

@@ -60,7 +60,22 @@ def same_language(a: str, b: str) -> bool:
     return (fa > ea) == (fb > eb)
 
 
+RETRY = ("\n\n<essai_refuse>\n{proposal}\n</essai_refuse>\n"
+         "Cet essai garde des termes du même registre : {kept}. Réécris la phrase d'origine sans aucun de ces "
+         "termes ni de leurs synonymes ; suis la piste donnée dans <termes> quand il y en a une.")
+
+
+def _ask(q: str, seed: int) -> str:
+    try:
+        return " ".join(json.loads(chat(q, schema=SCHEMA, seed=seed))["texte"].split())
+    except Exception:
+        return ""
+
+
 def propose(text: str, lang: str, lx: Lexicon, seed: int = 42) -> dict:
+    """One proposal per flagged sentence. A proposal that still holds an agentic term (often a synonym of
+    the same register, « autonome » → « indépendante ») gets one retry that names those terms; the
+    lexicon check needs no GPU, so this stays in the LLM phase (Adam's review, point 3, 2026-12-08)."""
     segs = segments(text)
     items = []
     tmpl = PROMPT.read_text(encoding="utf-8")
@@ -70,13 +85,30 @@ def propose(text: str, lang: str, lx: Lexicon, seed: int = 42) -> dict:
             if not hs:
                 continue
             q = tmpl.format(sentence=s, terms=terms_block(hs), lang_name=LANG.get(lang, "français"))
-            try:
-                new = " ".join(json.loads(chat(q, schema=SCHEMA, seed=seed))["texte"].split())
-            except Exception:
-                new = ""
-            items.append({"line": i, "pos": j, "original": s, "proposal": new,
+            new = _ask(q, seed)
+            first = None
+            kept = agentic(lx, new, lang) if new else []
+            if kept:
+                retry = _ask(q + RETRY.format(proposal=new, kept=", ".join(f"« {h.text} »" for h in kept)), seed + 1)
+                if retry and len(agentic(lx, retry, lang)) < len(kept):
+                    first, new = new, retry
+            items.append({"line": i, "pos": j, "original": s, "proposal": new, "first_proposal": first,
                           "terms": [h.text for h in hs]})
     return {"segments": segs, "items": items}
+
+
+def coded_skill_keys(skills, lx: Lexicon, s: str, lang: str) -> set[str]:
+    """Keys of the ESCO skills whose words overlap an agentic term of the sentence (« travailler de manière
+    autonome »): replacing the term necessarily drops them, so they do not count as a lost skill."""
+    from types import SimpleNamespace
+
+    from profileur.entities import _key
+    hs = agentic(lx, s, lang)
+    out = set()
+    for e in skills.find(SimpleNamespace(text=s, lines=[SimpleNamespace(start=0)])):
+        if any(e.start < h.end and h.start < e.end for h in hs):
+            out |= {_key(e.value["label"]), _key(e.text)}
+    return out
 
 
 def check(rec: dict, lang: str, lx: Lexicon, skills, nli, threshold: float = 0.5) -> dict:
@@ -105,7 +137,8 @@ def check(rec: dict, lang: str, lx: Lexicon, skills, nli, threshold: float = 0.5
             it["terms_after"] = [h.text for h in after]
             if len(after) >= before:
                 reasons.append("agentic term kept")
-            missing = offer_skill_keys(skills, it["original"]) - offer_skill_keys(skills, it["proposal"])
+            missing = (offer_skill_keys(skills, it["original"]) - offer_skill_keys(skills, it["proposal"])
+                       - coded_skill_keys(skills, lx, it["original"], lang))
             if missing:
                 reasons.append("skill lost: " + ", ".join(sorted(missing)))
             if it["p_fwd"] < threshold:

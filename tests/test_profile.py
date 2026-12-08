@@ -10,11 +10,13 @@ from tests.test_entities import doc_of
 class FixedLabels:
     """Stands in for the stage 2 CRF."""
 
-    def __init__(self, labels):
-        self.labels = labels
+    def __init__(self, labels, texts=None):
+        self.labels, self.texts = labels, texts
 
     def predict(self, doc):
-        return self.labels
+        if self.texts is None:
+            return self.labels
+        return [self.labels[self.texts.index(ln.text)] for ln in doc.lines]   # lines A1 dropped (leave) skipped
 
 
 CV = [  # (text, label, bullet, bold)
@@ -131,7 +133,7 @@ def test_a_keyword_line_is_never_an_entry_header():
     doc = doc_of([t for t, *_ in lines])
     for line, (_, _, bullet, bold) in zip(doc.lines, lines):
         line.bullet, line.bold = bullet, bold
-    p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+    p = Profiler(FixedLabels([lab for _, lab, *_ in lines], [t for t, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
     assert len(p.experiences) == 2
     assert not any("Mots-clés" in e.intitule.valeur for e in p.experiences)
 
@@ -164,7 +166,7 @@ def test_volunteer_roles_are_not_jobs():
     doc = doc_of([t for t, *_ in lines])
     for line, (_, _, bullet, bold) in zip(doc.lines, lines):
         line.bullet, line.bold = bullet, bold
-    p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+    p = Profiler(FixedLabels([lab for _, lab, *_ in lines], [t for t, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
     assert [e.intitule.valeur for e in p.experiences] == ["Data Engineer"]
     assert p.mois_experience_total == 40  # Sep 2023 - Dec 2026: the treasurer months are not work
 
@@ -179,7 +181,7 @@ def test_a_personal_leave_is_not_a_job():
     doc = doc_of([t for t, *_ in lines])
     for line, (_, _, bullet, bold) in zip(doc.lines, lines):
         line.bullet, line.bold = bullet, bold
-    p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+    p = Profiler(FixedLabels([lab for _, lab, *_ in lines], [t for t, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
     assert [e.intitule.valeur for e in p.experiences] == ["Data engineer", "Stagiaire data engineer"]
     assert p.mois_experience_total == 28  # Sep 2024 - Dec 2026: the leave months are not work
 
@@ -196,7 +198,7 @@ def test_a_leave_does_not_take_the_next_wrapped_header():
         doc = doc_of([t for t, *_ in lines])
         for line, (_, _, bullet, bold) in zip(doc.lines, lines):
             line.bullet, line.bold = bullet, bold
-        p = Profiler(FixedLabels([lab for _, lab, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
+        p = Profiler(FixedLabels([lab for _, lab, *_ in lines], [t for t, *_ in lines]), SkillDictionary()).profile_document(doc, date(2026, 12, 1))
         return [e.intitule.valeur for e in p.experiences], p.mois_experience_total, p.mois_stage_total
     assert jobs(True) == jobs(False)
 

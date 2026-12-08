@@ -168,6 +168,25 @@ def leave_line(text: str) -> bool:
     return bool(PERSONAL_LEAVE.search(_fold(text.split("\t")[0])))
 
 
+def drop_leave_lines(doc: ExtractedDocument) -> ExtractedDocument:
+    """Remove heading lines that name a personal leave ("Congé parental<TAB>Juil. 2024 – Juin 2026")
+    before anything is read. Such an entry was already ignored as a job, but its mere presence shifted
+    the NER context of the next lines, so a skill could appear or vanish (A8 dev audit, 2026-12-08:
+    2 of 10 CVs still moved). Only short title pieces (at most 8 words) count: a description sentence
+    that mentions a leave is kept."""
+    drop = {i for i, ln in enumerate(doc.lines)
+            if leave_line(ln.text) and len(ln.text.split("\t")[0].split()) <= 8}
+    if not drop:
+        return doc
+    from equite.perturb import _line_links, rebuild
+    keep = [(ln.text, ln) for i, ln in enumerate(doc.lines) if i not in drop]
+    links = []
+    for i, a, u in _line_links(doc):
+        if i not in drop:
+            links.append((i - sum(d < i for d in drop), a, u))
+    return rebuild(doc, keep, links)
+
+
 def find_entries(doc: ExtractedDocument, labels: list[str], ents: list[Entity]) -> list[Entry]:
     starts = [l.start for l in doc.lines]
     line_of = lambda pos: max(0, bisect.bisect_right(starts, pos) - 1)
@@ -409,6 +428,7 @@ class Profiler:
         return self.profile_document(doc, date_reference or date.today())
 
     def profile_document(self, doc: ExtractedDocument, reference: date) -> CandidateProfile:
+        doc = drop_leave_lines(doc)
         text = doc.text
         labels = self.crf.predict(doc)
         ents = extract_entities(doc, labels, self.skills, self.ner).entities

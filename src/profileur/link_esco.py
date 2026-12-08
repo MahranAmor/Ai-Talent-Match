@@ -13,6 +13,8 @@
    alternative label is its own point, spec 6.1). The 50 best concepts are kept.
 3. "Not in ESCO" (NIL): below a similarity threshold, calibrated on held-out data, the mention keeps
    its own name with hors_taxonomie = True instead of being forced onto a wrong concept (spec 6.3).
+Before all of this, resources/a1/esco_overrides.json is applied: a reviewed list of mentions ESCO does not
+hold (LLMs, LSTM, Transformers…; left NIL) and of aliases ("autonomie" = "work independently").
 4. Optional reranking (off by default: about 2 minutes per CV on a CPU): a cross-encoder
    (bge-reranker-v2-m3) reads the mention with each of the 20 best concepts' label (or, with
    rerank_text="desc", the label and the first sentence of its description); the final score is alpha * reranker + (1 - alpha) * similarity,
@@ -34,7 +36,8 @@ from pydantic import BaseModel
 
 from profileur.entities import _key
 
-STAGE_VERSION = "stage4-0.3.0"
+STAGE_VERSION = "stage4-0.4.0"
+OVERRIDES = Path(__file__).resolve().parents[2] / "resources" / "a1" / "esco_overrides.json"
 DEFAULT_MODEL = "intfloat/multilingual-e5-base"
 
 # Kind of label, best first: preferred (English or French), English alternative, French alternative
@@ -67,7 +70,8 @@ def resolve_model(name: str, models_dir: str | Path) -> str:
 class EscoLinker:
     def __init__(self, esco_path: str | Path, cache_root: str | Path, model_name: str = DEFAULT_MODEL,
                  threshold: float | None = None, device: str | None = None, reranker: str | None = None,
-                 rerank_alpha: float = 0.3, rerank_k: int = 20, rerank_text: str = "label"):
+                 rerank_alpha: float = 0.3, rerank_k: int = 20, rerank_text: str = "label",
+                 overrides: str | Path | None = OVERRIDES):
         rows = [json.loads(l) for l in Path(esco_path).read_text(encoding="utf-8").splitlines() if l.strip()]
         self.concepts = [(r["uri"], r["label_en"]) for r in rows]
         # What the reranker reads for a concept: its label and the first sentence of its description
@@ -98,6 +102,12 @@ class EscoLinker:
         self.owners = {key: sorted(c.items(), key=lambda x: (x[1], x[0])) for key, c in owners.items()}
         # Label key -> one concept, best kind first (for looking up gold names, which are preferred labels)
         self.exact = {key: c[0][0] for key, c in self.owners.items()}
+        self.nil, self.alias = set(), {}
+        if overrides and Path(overrides).exists():
+            ov = json.loads(Path(overrides).read_text(encoding="utf-8"))
+            index = {r["uri"]: i for i, r in enumerate(rows)}
+            self.nil = {_key(t) for t in ov.get("nil", [])}
+            self.alias = {_key(m): index[u] for m, u in ov.get("alias", {}).items() if u in index}
         self.model_name, self.threshold, self.device = model_name, threshold, device
         self._model = None
         digest = hashlib.sha1("\n".join(forms).encode("utf-8")).hexdigest()[:12]
@@ -174,7 +184,13 @@ class EscoLinker:
         results: list[LinkResult | None] = [None] * len(mentions)
         dense = []
         for i, m in enumerate(mentions):
-            j = self.exact_match(m)
+            if _key(m) in self.nil:
+                results[i] = LinkResult(mention=m, esco_uri=None, esco_label=None, score=None, method="nil",
+                                        hors_taxonomie=True)
+                continue
+            j = self.alias.get(_key(m))
+            if j is None:
+                j = self.exact_match(m)
             if j is not None:
                 uri, label = self.concepts[j]
                 results[i] = LinkResult(mention=m, esco_uri=uri, esco_label=label, score=1.0, method="exact",

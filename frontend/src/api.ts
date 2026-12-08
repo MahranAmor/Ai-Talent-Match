@@ -43,6 +43,7 @@ export type MyData = {
 export type RewriteItem = {
   line: number; pos: number; original: string; proposal: string; terms: string[]; terms_after?: string[]
   accepted: boolean; reasons: string[]; p_fwd: number | null; p_back: number | null
+  first_proposal?: string | null; forced?: boolean   // forced: kept by the recruiter after a refusal
 }
 export type Density = { agentic: number; communal: number; score: number | null; density: number }
 export type RewriteSummary = { before: Density; after: Density; words_before: number; words_after: number }
@@ -61,6 +62,11 @@ export type Side = { months: number | null; query: string; jobs: string[] }
 export type Counterfactual = {
   delta: number; score_control: number; score_variant: number; rank_control: number; rank_variant: number
   pool: number; control: Side; variant: Side; info: Record<string, string>
+}
+export type LiveCounts = { total: number; sources: { source: string; label: string; n: number }[] }
+export type Sweep = {
+  score_control: number; rank_control: number; pool: number; months_control: number | null
+  variants: { variant: string; delta: number; score: number; rank: number; months: number | null; error?: string }[]   // error: the other fields are absent
 }
 export type AuditResults = {
   source: string; design: string

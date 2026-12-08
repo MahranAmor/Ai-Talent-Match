@@ -34,6 +34,18 @@ competitive salary
 competitive compensation
 competitive package
 competitive benefits
+# French pay and benefits (same as the English ones above; added 2026-12-08 after Adam's review, point 3)
+salaire competitif
+salaires competitifs
+remuneration competitive
+remunerations competitives
+gratification competitive
+package competitif
+package salarial competitif
+avantages competitifs
+prix competitifs
+prix competitif
+tarifs competitifs
 competences
 competence
 competencies

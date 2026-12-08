@@ -1,7 +1,7 @@
 import { Briefcase, Copy, Download, ExternalLink, FileText, GraduationCap, History, Search, Send, Sparkles, Upload, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Applicant, ApplicationResult, Offer, ProfileItem, ProfileResult, ScoreRow, SearchHit, Unit } from '../api'
+import type { Applicant, ApplicationResult, LiveCounts, Offer, ProfileItem, ProfileResult, ScoreRow, SearchHit, Unit } from '../api'
 import { api, CONTRACT, DOMAIN, LEVEL, months, REMOTE, useFetch, useJob, ym } from '../api'
 import {
   Badge, Button, Card, Chips, cx, Empty, Field, inputCls, JobProgress, MultiChips, Notice, PageHeader, ScoreRing,
@@ -222,16 +222,19 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
   const [k, setK] = useState(6)
   const [rows, setRows] = useState<ScoreRow[] | null>(null)
   const [searchErr, setSearchErr] = useState<string | null>(null)
-  const [source, setSource] = useState<'corpus' | 'tm'>('corpus')
+  const [source, setSource] = useState<'corpus' | 'tm' | 'live'>('corpus')
   const [published, setPublished] = useState<Offer[] | null>(null)
+  const [live, setLive] = useState<LiveCounts | null>(null)
   const job = useJob<ScoreRow[]>()
   useEffect(() => { api.get<Offer[]>('/api/offers/published').then(setPublished).catch(() => setPublished([])) }, [])
+  useEffect(() => { api.get<LiveCounts>('/api/live/offers').then(setLive).catch(() => setLive({ total: 0, sources: [] })) }, [])
   useEffect(() => { setRows(null); job.reset() }, [source])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = async () => {
     setRows(null); setSearchErr(null)
     try {
       const ids = source === 'tm' ? (published ?? []).slice(0, 20).map(o => o.id)
+        : source === 'live' ? (await api.post<{ offer: Offer }[]>('/api/live/search', { profile_id: profile.profile_id, k })).map(h => h.offer.id)
         : (await api.post<SearchHit[]>('/api/search', { profile_id: profile.profile_id, countries, contracts, remote, k })).map(h => h.offer.id)
       if (!ids.length) { setRows([]); return }
       const r = await job.run(() => api.post('/api/score', { profile_id: profile.profile_id, offer_ids: ids }))
@@ -243,8 +246,21 @@ function Offers({ profile, onChoose, chosen }: { profile: ProfileResult; onChoos
     <Card>
       <SectionTitle n="02" title="Les offres qui vous correspondent"
         lead="A2 pré-sélectionne parmi 600 offres (BM25 + e5-esco + niveau), A3 score chacune (BGE-M3, reranker, compétences, niveau, LightGBM)."
-        right={<Segmented value={source} onChange={setSource} options={[{ value: 'corpus', label: 'Offres du corpus' }, { value: 'tm', label: `Offres TalentMatch (${published?.length ?? 0})` }]} />} />
-      {source === 'tm' ? (
+        right={<Segmented value={source} onChange={setSource} options={[{ value: 'corpus', label: 'Offres du corpus' }, { value: 'tm', label: `Offres TalentMatch (${published?.length ?? 0})` },
+          { value: 'live', label: `Autres sources (${live?.total ?? 0})` }]} />} />
+      {source === 'live' ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
+          <p className="max-w-2xl text-sm text-ink-700">
+            {live?.total
+              ? <>Offres importées hors du corpus d'évaluation ({live.sources.map(x => `${x.label} : ${x.n}`).join(' · ')}). BGE-M3 en garde les plus proches de votre profil, puis A3 les score. Pour postuler, suivez le lien de l'offre.</>
+              : <>Aucune offre importée. Un administrateur les ajoute en ligne de commande : export Apify LinkedIn, livre de PFE (un fichier par sujet) ou API France Travail (voir README).</>}
+          </p>
+          <div className="flex items-end gap-2">
+            <Field label="Offres"><select className={cx(inputCls, 'w-20')} value={k} onChange={e => setK(Number(e.target.value))}>{[3, 6, 8, 10, 15].map(n => <option key={n}>{n}</option>)}</select></Field>
+            <Button onClick={go} loading={job.busy} disabled={!live?.total} icon={<Search className="h-4 w-4" />}>Rechercher</Button>
+          </div>
+        </div>
+      ) : source === 'tm' ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
           <p className="text-sm text-ink-700">Offres publiées par les recruteurs de TalentMatch : vous pouvez leur <b>envoyer</b> votre candidature vérifiée.</p>
           <Button onClick={go} loading={job.busy} disabled={!published?.length} icon={<Search className="h-4 w-4" />}>Scorer ces offres</Button>

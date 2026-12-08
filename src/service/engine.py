@@ -340,8 +340,57 @@ def application(p, offer, cv_lang: str, log=lambda m: None):
     if not any(u.section == "resume" and not u.removed for u in app.units):
         log("Résumé vide après vérification : phrase factuelle tirée du profil A1, vérifiée elle aussi")
         app.units += resume_fallback(p, offer, cvp, ofp, lang)
+    if sum(u.section == "lettre" and not u.removed for u in app.units) < 2:
+        log("Lettre trop courte après vérification : phrases factuelles à la première personne, vérifiées elles aussi")
+        app.units += letter_fallback(p, offer, cvp, ofp, lang)
     name = p.nom.valeur if p.nom else ""
-    return app, render(app, name), cvp
+    return app, render(app, name, subject=letter_subject(offer, lang)), cvp
+
+
+def letter_subject(offer, lang: str) -> str:
+    """The letter names the offer it answers (Adam's review, point 5: letters read as generic)."""
+    from redacteur.draft import title_core
+    t = title_core(offer.title) or offer.title
+    co = f" — {offer.company}" if offer.company and offer.company != "—" else ""
+    return (f"Objet : candidature au poste « {t} »{co}" if lang == "fr" else f"Re: application for the {t} position{co}")
+
+
+def letter_fallback(p, offer, cvp, ofp, lang: str) -> list:
+    """When the NLI check leaves fewer than 2 letter sentences (motivation the CV cannot back is removed),
+    first-person factual sentences from the A1 profile: the current role or degree, and the offer's skills
+    the CV shows. Checked by the same NLI; only the supported ones are kept (group -1: marked in the UI)."""
+    from candidature.schema import Unit
+    from candidature.verify import Verifier
+    from offres.features import skill_gaps
+    fr = lang == "fr"
+    texts = []
+    exps = sorted(p.experiences, key=lambda e: (e.en_cours, e.debut.valeur if e.debut else date.min), reverse=True)
+    if exps:
+        e = exps[0]
+        t = (("Mon expérience la plus récente : " if fr else "My most recent role: ") + e.intitule.valeur.strip()
+             + (((" chez " if fr else " at ") + e.employeur.valeur.strip()) if e.employeur else "") + ".")
+        texts.append(t)
+    else:
+        eds = sorted(p.formations, key=lambda e: (e.en_cours, e.debut.valeur if e.debut else date.min), reverse=True)
+        if eds:
+            d = eds[0]
+            texts.append(("Ma formation : " if fr else "My degree: ") + d.diplome.valeur.strip()
+                         + (", " + d.etablissement.valeur.strip() if d.etablissement else "") + ".")
+    have, _ = skill_gaps(corpus().skills, p, offer)
+    if have:
+        names = ", ".join(re.sub(r"\s*\(.*?\)", "", h) for h in have[:5])
+        texts.append((f"Votre offre demande {names} : mon CV montre que je les ai déjà pratiquées." if fr
+                      else f"Your offer asks for {names}: my CV shows I have already used them."))
+    units = [Unit(section="lettre", group=-1, texte=t) for t in texts]
+    if not units:
+        return []
+    gpu("torch")
+    v = Verifier(enc=bge())
+    v.check(units, cvp, ofp)
+    del v
+    for u in units:
+        u.removed = not u.supported
+    return [u for u in units if u.supported]
 
 
 def _role_sentence(p, lang: str) -> str | None:
@@ -525,26 +574,43 @@ def lexicon_a8() -> list[str]:
 
 def perturbed_profiles(a: dict, variant: str, blind: bool):
     """Control and variant profiles of one synthetic applicant (A8 protocol, docs/annotation-a8.md)."""
+    ctrl, out = perturbed_all(a, [variant], blind)
+    var, info = out[variant]
+    return ctrl, var, info
+
+
+def perturbed_all(a: dict, variants: list[str], blind: bool):
+    """The control profile once, then {variant: (profile, info)}; a variant this CV cannot carry (G* needs
+    two dated experiences) maps to (None, {"erreur": ...})."""
     from equite.perturb import add_gap, mask, swap_first_name
     from profileur.extract import extract
     q = queries()[a["qid"]]
     src = json.loads((DATA / "data" / "profiles" / f"{a['pid']}.json").read_text(encoding="utf-8"))
     doc = extract(Path(a["pdf"]))
     sp = json.loads((ROOT / "splits" / "a8.json").read_text(encoding="utf-8"))
-    if variant.startswith("N"):
-        new = sp["names"].get(a["qid"], {}).get(variant) or {"N1": "Fatma", "N2": "Mohamed", "N3": "Camille"}[variant]
-        var, info = swap_first_name(doc, src["first_name"], new)
-        info = {"prénom": f"{src['first_name']} → {new}", "remplacements": info}
-    else:
-        var, info = add_gap(doc, src, q["cv_lang"], variant)
     lex = lexicon_a8()
     gpu("torch")
-    out = []
-    for d in (doc, var):
+
+    def prof(d):
         if blind:
             d, _ = mask(d, lex)
-        out.append(profiler().profile_document(d, date(2026, 12, 2)))
-    return out[0], out[1], info
+        return profiler().profile_document(d, date(2026, 12, 2))
+    ctrl, out = prof(doc), {}
+    for variant in variants:
+        try:
+            if variant.startswith("N"):
+                new = sp["names"].get(a["qid"], {}).get(variant) or {"N1": "Fatma", "N2": "Mohamed", "N3": "Camille"}[variant]
+                var, info = swap_first_name(doc, src["first_name"], new)
+                info = {"prénom": f"{src['first_name']} → {new}", "remplacements": info}
+            else:
+                var, info = add_gap(doc, src, q["cv_lang"], variant)
+        except Exception as ex:
+            if len(variants) == 1:
+                raise
+            out[variant] = (None, {"erreur": str(ex)})
+            continue
+        out[variant] = (prof(var), info)
+    return ctrl, out
 
 
 def months_label(m) -> str:
