@@ -1,5 +1,17 @@
 # TalentMatch AI
 
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB) ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white) ![Hugging Face](https://img.shields.io/badge/Hugging%20Face-FFD21E?logo=huggingface&logoColor=black) ![LightGBM](https://img.shields.io/badge/LightGBM-2E7D32) ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white) ![Local only](https://img.shields.io/badge/runs-100%25%20local-6d28d9)
+
+<p align="center"><img src="docs/img/home.jpg" width="100%" alt="TalentMatch AI home page: candidate and recruiter spaces"></p>
+
+<details>
+<summary><b>Recruiter view: explained ranking (A7)</b></summary>
+
+<p align="center"><img src="docs/img/ranking.jpg" width="100%" alt="Applicants ranked for an offer, with the offer skills found and missing in each CV"></p>
+
+<sub>The 60 applicants of the demo are invented people with generated CVs.</sub>
+</details>
+
 A local, multi-agent recruitment assistant for the Tunisian and French job markets, with two journeys:
 
 - **Candidate:** a CV becomes a structured profile (A1), matched against 600 real job offers (A2), scored
