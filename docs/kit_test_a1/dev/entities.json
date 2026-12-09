@@ -1,0 +1,17 @@
+{
+ "description": "Étape 3 : chaînes exactes du CV. JOB_TITLE et ORGANIZATION dans Expérience / Autre ; SCHOOL et DEGREE dans Formation. Chaque occurrence du mot entier compte ; les organisations des projets ne sont pas annotées.",
+ "cvs": {
+  "cv_real_101.pdf": {
+   "JOB_TITLE": ["Stagiaire Data Scientist", "Développeur Python"],
+   "ORGANIZATION": ["Société Exemple SA", "Startup Fictive"],
+   "SCHOOL": ["École Supérieure Exemple", "Lycée Pilote Fictif"],
+   "DEGREE": ["Diplôme d'ingénieur en informatique", "Baccalauréat Mathématiques"]
+  },
+  "cv_real_102.pdf": {
+   "JOB_TITLE": ["Data Science Intern", "Python Developer"],
+   "ORGANIZATION": ["Example Company", "Fictional Startup"],
+   "SCHOOL": ["Example Engineering School"],
+   "DEGREE": ["Engineering degree in Computer Science"]
+  }
+ }
+}

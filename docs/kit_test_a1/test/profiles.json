@@ -1,0 +1,20 @@
+{
+ "description": "Étape 5, jeu TEST : même format que dev/profiles.json. Le bénévolat (section Volunteering) n'est PAS une expérience.",
+ "cvs": {
+  "cv_real_103.pdf": {
+   "name": "Second Exemple",
+   "email": "second.exemple@example.com",
+   "phone": null,
+   "city": "Sousse",
+   "github": null,
+   "experiences": [
+    {"title": "Machine Learning Engineer Intern", "employer": "Example Labs", "start": "2026-02", "end": "2026-07", "internship": true, "isco": ["2511", "2512"]}
+   ],
+   "formations": [
+    {"degree": "Master in Data Science", "school": "Example University", "start": "2024", "end": "present"}
+   ],
+   "languages": []
+  }
+ },
+ "corrections": []
+}

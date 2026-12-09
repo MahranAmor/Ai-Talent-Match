@@ -1,0 +1,42 @@
+{
+ "description": "Étape 5 : réponses au niveau du profil, écrites en lisant chaque CV AVANT de lancer A1. Expériences : emploi et stages seulement (pas bénévolat ni clubs), intitulés tels qu'écrits. Dates comme le CV les donne : YYYY-MM, YYYY ou present. isco : codes ISCO-08 à 4 chiffres acceptés ([] pour « Stage d'été »). city : seulement si le bloc contact l'indique. null quand le CV ne donne pas l'information.",
+ "cvs": {
+  "cv_real_101.pdf": {
+   "name": "Candidat Exemple",
+   "email": "exemple@example.com",
+   "phone": "+216 00 000 000",
+   "city": "Tunis",
+   "github": "candidat-exemple",
+   "experiences": [
+    {"title": "Stagiaire Data Scientist", "employer": "Société Exemple SA", "start": "2026-06", "end": "2026-08", "internship": true, "isco": ["2511", "2120"]},
+    {"title": "Développeur Python", "employer": "Startup Fictive", "start": "2025-09", "end": "present", "internship": false, "isco": ["2512", "2514"]}
+   ],
+   "formations": [
+    {"degree": "Diplôme d'ingénieur en informatique", "school": "École Supérieure Exemple", "start": "2022", "end": "2027"},
+    {"degree": "Baccalauréat Mathématiques", "school": "Lycée Pilote Fictif", "start": "2021", "end": "2022"}
+   ],
+   "languages": [
+    {"language": "Arabe", "level": "langue maternelle"},
+    {"language": "Français", "level": "courant"},
+    {"language": "Anglais", "level": "B2"}
+   ]
+  },
+  "cv_real_102.pdf": {
+   "name": "Candidat Exemple",
+   "email": "exemple@example.com",
+   "phone": "+216 00 000 000",
+   "city": null,
+   "github": null,
+   "experiences": [
+    {"title": "Data Science Intern", "employer": "Example Company", "start": "2026-06", "end": "2026-08", "internship": true, "isco": ["2511", "2120"]}
+   ],
+   "formations": [
+    {"degree": "Engineering degree in Computer Science", "school": "Example Engineering School", "start": "2022", "end": "2027"}
+   ],
+   "languages": [
+    {"language": "English", "level": "fluent"}
+   ]
+  }
+ },
+ "corrections": []
+}

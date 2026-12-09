@@ -1,0 +1,14 @@
+{
+ "description": "Étape 2, jeu TEST : même format que dev/headings.json. Écrit AVANT de lancer A1, jamais regardé pendant le développement. Ce fichier va dans data/incoming/labels/test/.",
+ "annotator": "votre_nom",
+ "cvs": {
+  "cv_real_103.pdf": [
+   ["About me", "SUMMARY"],
+   ["Professional Experience", "EXPERIENCE"],
+   ["Education", "EDUCATION"],
+   ["Projects", "PROJECT"],
+   ["Technical Skills", "SKILLS"],
+   ["Volunteering", "OTHER"]
+  ]
+ }
+}

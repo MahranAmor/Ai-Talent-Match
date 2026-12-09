@@ -1,0 +1,22 @@
+{
+ "description": "Étape 2 : pour chaque CV, les vrais titres de section dans l'ordre de lecture, [texte exact de la ligne, section qu'il ouvre]. Avant le premier titre : CONTACT. Sections : SUMMARY, EXPERIENCE, EDUCATION, PROJECT, SKILLS, LANGUAGE, OTHER.",
+ "annotator": "votre_nom",
+ "cvs": {
+  "cv_real_101.pdf": [
+   ["PROFIL", "SUMMARY"],
+   ["EXPÉRIENCES PROFESSIONNELLES", "EXPERIENCE"],
+   ["FORMATION", "EDUCATION"],
+   ["PROJETS ACADÉMIQUES", "PROJECT"],
+   ["COMPÉTENCES TECHNIQUES", "SKILLS"],
+   ["LANGUES", "LANGUAGE"],
+   ["CERTIFICATIONS", "OTHER"]
+  ],
+  "cv_real_102.pdf": [
+   ["Summary", "SUMMARY"],
+   ["Work Experience", "EXPERIENCE"],
+   ["Education", "EDUCATION"],
+   ["Skills", "SKILLS"],
+   ["Languages", "LANGUAGE"]
+  ]
+ }
+}

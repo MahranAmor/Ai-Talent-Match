@@ -1,0 +1,11 @@
+{
+ "description": "Étape 3, jeu TEST : même format que dev/entities.json.",
+ "cvs": {
+  "cv_real_103.pdf": {
+   "JOB_TITLE": ["Machine Learning Engineer Intern"],
+   "ORGANIZATION": ["Example Labs"],
+   "SCHOOL": ["Example University"],
+   "DEGREE": ["Master in Data Science"]
+  }
+ }
+}

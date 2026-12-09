@@ -1,0 +1,91 @@
+{
+ "id": "P999",
+ "first_name": "Candidat",
+ "last_name": "Exemple",
+ "full_name": "Candidat Exemple",
+ "domain": "ds",
+ "domain_label": "Data science",
+ "seniority": "junior",
+ "city": "Sfax",
+ "country": "TN",
+ "work_mode": "onsite",
+ "email": "candidat.exemple@example.com",
+ "phone": "+216 00 000 000",
+ "linkedin": "linkedin.com/in/candidat-exemple",
+ "github": "github.com/candidat-exemple",
+ "headline": {"en": "Junior Data Scientist", "fr": "Data Scientist junior"},
+ "tagline": {"en": "Forecasting and NLP with Python", "fr": "Prévision et NLP avec Python"},
+ "summary": {
+  "en": "Data scientist with one year of experience in demand forecasting and text classification.",
+  "fr": "Data scientist avec un an d'expérience en prévision de la demande et classification de textes."
+ },
+ "section_order": ["summary", "experience", "education", "projects", "skills", "certifications", "languages"],
+ "education": [
+  {
+   "institution_key": "EXEMPLE",
+   "institution": {"en": "Example School of Engineering", "fr": "École d'ingénieurs Exemple"},
+   "location": {"en": "Sfax, Tunisia", "fr": "Sfax, Tunisie"},
+   "start": "2020-09",
+   "end": "2025-06",
+   "degree": {"en": "Engineering degree in Computer Science", "fr": "Diplôme d'ingénieur en informatique"},
+   "details": [
+    {"en": "Final-year project: churn prediction for a telecom operator", "fr": "Projet de fin d'études : prédiction du churn pour un opérateur télécom"}
+   ]
+  }
+ ],
+ "experience": [
+  {
+   "company": "Société Exemple SA",
+   "role": {"en": "Junior Data Scientist", "fr": "Data Scientist junior"},
+   "subtitle": {"en": "Analytics team", "fr": "Équipe analytique"},
+   "location": {"en": "Tunis, Tunisia", "fr": "Tunis, Tunisie"},
+   "start": "2025-09",
+   "end": "present",
+   "bullets": [
+    {"en": "Built a weekly demand forecast that cut stock-outs by 18 %", "fr": "Conçu une prévision hebdomadaire de la demande qui a réduit les ruptures de 18 %"},
+    {"en": "Deployed the model as a FastAPI service", "fr": "Déployé le modèle sous forme de service FastAPI"}
+   ],
+   "stack": ["Python", "pandas", "LightGBM", "FastAPI", "Docker"]
+  },
+  {
+   "company": "Startup Fictive",
+   "role": {"en": "Data Science Intern", "fr": "Stagiaire Data Science"},
+   "subtitle": {"en": "End-of-studies internship", "fr": "Stage de fin d'études"},
+   "location": {"en": "Sfax, Tunisia", "fr": "Sfax, Tunisie"},
+   "start": "2025-02",
+   "end": "2025-06",
+   "bullets": [
+    {"en": "Fine-tuned a French BERT model to classify customer emails (F1 0.89)", "fr": "Affiné un modèle BERT français pour classer les e-mails clients (F1 0,89)"}
+   ],
+   "stack": ["Python", "PyTorch", "Hugging Face Transformers"]
+  }
+ ],
+ "projects": [
+  {
+   "title": {"en": "Sales dashboard", "fr": "Tableau de bord des ventes"},
+   "context": {"en": "Academic project", "fr": "Projet académique"},
+   "start": "2024-02",
+   "end": "2024-05",
+   "bullets": [
+    {"en": "Interactive dashboard over 3 years of sales data", "fr": "Tableau de bord interactif sur 3 ans de ventes"}
+   ],
+   "stack": ["Power BI", "SQL"]
+  }
+ ],
+ "skills": [
+  {"label": {"en": "Languages", "fr": "Langages"}, "items": {"en": ["Python", "SQL", "R"], "fr": ["Python", "SQL", "R"]}},
+  {"label": {"en": "Machine learning", "fr": "Apprentissage automatique"}, "items": {"en": ["scikit-learn", "LightGBM", "PyTorch"], "fr": ["scikit-learn", "LightGBM", "PyTorch"]}},
+  {"label": {"en": "Tools", "fr": "Outils"}, "items": {"en": ["Git", "Docker", "Power BI"], "fr": ["Git", "Docker", "Power BI"]}}
+ ],
+ "certifications": [
+  {"text": {"en": "Example Machine Learning Certificate", "fr": "Example Machine Learning Certificate"}, "start": "2024-11", "end": null}
+ ],
+ "awards": [],
+ "publications": [],
+ "volunteering": [],
+ "languages": [
+  {"code": "ar", "level": "native"},
+  {"code": "fr", "level": "C1"},
+  {"code": "en", "level": "B2"}
+ ]
+}

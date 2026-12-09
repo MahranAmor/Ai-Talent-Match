@@ -1,0 +1,7 @@
+{
+ "description": "Profils synthétiques répartis par identifiant de profil (le PDF français et le PDF anglais d'un profil vont dans le même jeu). Produit par scripts/make_split.py, graine 42 ; le test est figé.",
+ "seed": 42,
+ "train": ["P001", "P004", "P005", "P007"],
+ "dev": ["P002", "P008"],
+ "test": ["P003", "P006"]
+}

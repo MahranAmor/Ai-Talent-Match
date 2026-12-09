@@ -1,0 +1,5 @@
+{
+ "description": "Vrais CV répartis par PERSONNE (colonne person de sources.csv). dev : pour régler et corriger, autant de fois que nécessaire. test : ouvert une seule fois, à la fin.",
+ "dev": ["R101"],
+ "test": ["R102"]
+}
