@@ -40,8 +40,6 @@ Command line (from `src/`):
 - API (`src/service/api.py`): `GET /api/live/refresh` (status), `POST /api/live/refresh` (run now, 202 job),
   `PUT /api/live/refresh {auto}` (daily on/off). The setting is stored in a new `settings` table
   (`store.setting` / `store.set_setting`), so it survives a restart.
-- **To review:** any signed-in user can tick the daily checkbox. Fine for one local machine; before any
-  deployment it should be admin-only (comment in the code).
 - **Results kept per tab:** switching between Offres du corpus / TalentMatch / Autres sources no longer clears
   the results. They are kept per profile in the browser's `sessionStorage` (nothing on the server, gone when
   the browser closes). A search still running lands in the tab that started it.
@@ -64,17 +62,3 @@ English, 24 job families), 4 CVs per family, seed 2026. The dataset and the outp
 180 passed (`pytest -q`), including 2 new offline tests for freehire (fake API response: keeps local and
 remote offers, drops other countries and closed offers, strips HTML; cross-source duplicate key).
 Front end: `npm run build` (tsc + vite) passes.
-
-## 5. Next steps (also in the report, "Pistes pour la suite")
-
-Ideas taken from the ai-job-search repo, reusing A1, A3 gaps and A4 verification:
-
-1. **Skill-gap plan:** missing skills grouped over all matched offers ("Docker missing in 7 of your 10 best
-   offers") with learning resources. Effort: low.
-2. **Application tracking:** status per application (sent, interview, offer, rejected, no answer) and a small
-   dashboard. Effort: low.
-3. **New-offer alerts:** after each refresh, score new offers for each saved profile ("3 nouvelles offres
-   pour vous"). Effort: medium.
-4. **A5 interview preparation:** likely questions, STAR answers from the CV, questions to ask, checked
-   against the sent application with the A4 verifier. Effort: medium.
-5. **Company card and salary range.** Effort: high (needs web access and reliable Tunisian salary data).

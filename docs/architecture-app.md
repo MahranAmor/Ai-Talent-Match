@@ -138,8 +138,6 @@ in the API contract changes, since clients already poll jobs.
 
 ## 7. Accounts, storage and personal data (2026-12-08)
 
-Added after the recruiter-side review of 2026-12-08 (docs/review-2026-12-08-adam.md).
-
 **Roles.** `candidate`, `recruiter` (self-service sign-up) and `admin` (command line only:
 `python -m service.auth create-admin`). Each endpoint declares the roles it accepts
 (`Depends(require(...))`). Ownership is checked on every row: a candidate reads only their profiles and
