@@ -41,7 +41,7 @@ HF_MODELS = ["models--BAAI--bge-reranker-v2-m3", "models--MoritzLaurer--mDeBERTa
 NEVER = ("incoming", "fresh", "runs", "answers", "kaggle", "profiles_out", "apify")
 STORED = {".safetensors", ".bin", ".npy", ".pt", ".pdf", ".pkl", ".onnx"}   # already dense: no compression
 
-STEPS = """1. git pull dans le clone du depot (branche a1-profileur).
+STEPS = """1. git clone https://github.com/MahranAmor/Ai-Talent-Match.git (ou git pull dans un clone existant, branche mahrane).
 2. Dezipper {parts} A LA RACINE du clone (fusionner les dossiers) : data/ se remplit.
 3. Environnement Python 3.12 :
      python -m venv .venv
